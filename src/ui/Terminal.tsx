@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { complete, explainError, type Shell, type RunResult } from '../engine'
 import { Editor } from './Editor'
+import { monoRatio, SIZE_EVENT } from './sizes'
 
 export interface TermLine {
   id: number
@@ -58,6 +59,27 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [lines, ask])
+
+  // Fixed number of columns: the font is fitted so exactly --term-cols characters fill the line
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const fit = () => {
+      const root = getComputedStyle(document.documentElement)
+      const cols = parseFloat(root.getPropertyValue('--term-cols')) || 50
+      const scale = parseFloat(root.getPropertyValue('--font-scale')) || 1
+      const cs = getComputedStyle(el)
+      const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2
+      const size = Math.max(8, Math.min(15 * scale, avail / (cols * monoRatio())))
+      el.style.fontSize = `${size.toFixed(2)}px`
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    addEventListener(SIZE_EVENT, fit)
+    document.fonts?.ready.then(fit)
+    return () => { ro.disconnect(); removeEventListener(SIZE_EVENT, fit) }
+  }, [])
 
   useEffect(() => {
     if (autoFocus && matchMedia('(pointer: fine)').matches) inputRef.current?.focus()

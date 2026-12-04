@@ -8,6 +8,7 @@ import { LessonScreen, MissionScreen } from './Play'
 import { Sandbox } from './Sandbox'
 import { Reference } from './Reference'
 import { setSound, sfx } from './sound'
+import { presetFor, measureMonoRatio, SIZE_EVENT } from './sizes'
 import { Train } from './Train'
 import { DrillScreen } from './Drill'
 import { Cheat } from './Cheat'
@@ -74,7 +75,12 @@ export function App() {
 
   useEffect(() => { setSound(progress.settings.sound) }, [progress.settings.sound])
   useEffect(() => {
-    document.documentElement.style.setProperty('--font-scale', String(progress.settings.fontScale))
+    const preset = presetFor(progress.settings.fontScale)
+    document.documentElement.style.setProperty('--font-scale', String(preset.scale))
+    document.documentElement.style.setProperty('--term-cols', String(preset.cols))
+    measureMonoRatio()
+    document.fonts?.ready.then(() => { measureMonoRatio(); dispatchEvent(new Event(SIZE_EVENT)) })
+    dispatchEvent(new Event(SIZE_EVENT))
     document.documentElement.classList.toggle('reduce-motion', progress.settings.reducedMotion)
   }, [progress.settings])
 

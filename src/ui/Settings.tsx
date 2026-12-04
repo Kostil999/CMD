@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { emptyProgress, normalize, type Progress, type Settings as S } from '../game'
 import { BackBar, type ScreenProps } from './common'
 import { clearSandbox } from './store'
+import { SIZE_PRESETS, presetFor } from './sizes'
 
 function encode(p: Progress): string {
   const json = JSON.stringify(p)
@@ -58,12 +59,26 @@ export function Settings({ progress, update }: ScreenProps) {
 
       <section className="setgroup">
         <h2 className="setgroup__title">Удобство</h2>
-        <div className="setrow">
-          <span className="setrow__label">Размер текста</span>
-          <div className="seg" role="radiogroup" aria-label="Размер текста">
-            {[[0.9, 'Мельче'], [1, 'Обычный'], [1.15, 'Крупнее'], [1.3, 'Крупный']].map(([v, l]) => (
-              <button key={v} type="button" role="radio" aria-checked={st.fontScale === v} className={st.fontScale === v ? 'seg__b seg__b--on' : 'seg__b'} onClick={() => set({ fontScale: v as number })}>{l}</button>
-            ))}
+        <div className="sizes" role="radiogroup" aria-label="Размер интерфейса">
+          <span className="setrow__label">Размер интерфейса</span>
+          <span className="setrow__hint">Каждый вариант это готовый выверенный вид: интерфейс и терминал меняются вместе, ничего не съезжает.</span>
+          <div className="sizes__list">
+            {SIZE_PRESETS.map(p => {
+              const on = presetFor(st.fontScale).scale === p.scale
+              return (
+                <button key={p.scale} type="button" role="radio" aria-checked={on} className={on ? 'size size--on' : 'size'} onClick={() => set({ fontScale: p.scale })}>
+                  <span className="size__aa" style={{ fontSize: `${p.scale * 1.25}rem` }}>Аа</span>
+                  <span className="size__label">{p.label}</span>
+                  <span className="size__note">{p.cols} символов в строке. {p.note}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="sizes__preview" aria-hidden>
+            <span>C:\Users\user&gt;dir /b</span>
+            <span>Desktop</span>
+            <span>Documents</span>
+            <span>{'04.12.2026  17:29    <DIR>          Downloads'}</span>
           </div>
         </div>
         <Toggle label="Звуки" hint="Короткие сигналы при успехе и ошибке" on={st.sound} onChange={v => set({ sound: v })} />
