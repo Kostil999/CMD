@@ -1,0 +1,52 @@
+import { useEffect, useRef, useState } from 'react'
+import { createShell, type ShellSnapshot, type RunResult, Shell, VirtualFS } from '../engine'
+import { Terminal, type TerminalApi } from './Terminal'
+import { QuickKeys } from './QuickKeys'
+import { BottomNav, type ScreenProps } from './common'
+import { loadSandbox, saveSandbox, clearSandbox, addDeck } from './store'
+
+function makeShell(): Shell {
+  const sh = createShell()
+  const saved = loadSandbox<ShellSnapshot>()
+  if (saved) {
+    try { sh.fs = new VirtualFS(saved.fs); sh.restore(saved) } catch { /* corrupted save: start clean */ }
+  }
+  sh.title = 'Песочница'
+  return sh
+}
+
+export function Sandbox({ cmd, update }: ScreenProps & { cmd?: string }) {
+  const [shell, setShell] = useState(makeShell)
+  const [session, setSession] = useState(0)
+  const api = useRef<TerminalApi>(null)
+
+  useEffect(() => { if (cmd) api.current?.type(cmd) }, [cmd, session])
+
+  const onRun = (_: string, r: RunResult) => {
+    saveSandbox(shell.snapshot())
+    update(p => addDeck(p, r.commands.filter(c => c.code === 0).map(c => c.name)))
+  }
+
+  const reset = () => {
+    clearSandbox()
+    setShell(makeShell())
+    setSession(s => s + 1)
+  }
+
+  return (
+    <div className="page page--sandbox theme-terminal">
+      <header className="sbhead">
+        <div>
+          <h1 className="sbhead__title">Песочница</h1>
+          <p className="sbhead__sub">Свободная практика без заданий. Диск сохраняется между визитами, ломать можно все.</p>
+        </div>
+        <button type="button" className="ghost" onClick={reset}>Новый диск</button>
+      </header>
+      <div className="sbterm">
+        <Terminal shell={shell} onRun={onRun} title="Командная строка" autoFocus apiRef={api} sessionKey={session} />
+        <QuickKeys api={api} />
+      </div>
+      <BottomNav active="sandbox" />
+    </div>
+  )
+}

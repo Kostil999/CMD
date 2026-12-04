@@ -1,0 +1,251 @@
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import type { RunResult } from '../engine'
+import { WORLDS } from '../content'
+import { shellFor, Tracker, XP, starsFor, worldLessonsDone, lessonUnlocked, worldUnlocked } from '../game'
+import { Terminal, type TerminalApi } from './Terminal'
+import { QuickKeys } from './QuickKeys'
+import { BackBar, Stars, type ScreenProps } from './common'
+import { Rich, inline } from './Rich'
+import { findLesson, findMission, go } from './App'
+import { addDeck, touchDay } from './store'
+import { themeOf } from './themes'
+import { sfx } from './sound'
+
+function PlayLayout({ theme, back, title, extra, panel, term, panelOpen, setPanelOpen }: {
+  theme: string; back: string; title: string; extra?: ReactNode; panel: ReactNode; term: ReactNode
+  panelOpen: boolean; setPanelOpen: (v: boolean) => void
+}) {
+  return (
+    <div className={`play theme-${theme}`}>
+      <BackBar to={back} title={title}>{extra}</BackBar>
+      <div className="play__body">
+        <aside className={panelOpen ? 'brief' : 'brief brief--folded'}>
+          <button type="button" className="brief__fold" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen}>
+            {panelOpen ? 'Свернуть задание' : 'Показать задание'}
+          </button>
+          <div className="brief__inner">{panel}</div>
+        </aside>
+        <div className="play__term">{term}</div>
+      </div>
+    </div>
+  )
+}
+
+export function LessonScreen({ id, progress, update }: ScreenProps & { id: string }) {
+  const found = findLesson(id)
+  const [step, setStep] = useState(0)
+  const [solved, setSolved] = useState(false)
+  const [hint, setHint] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(true)
+  const [shell, setShell] = useState(() => shellFor(found?.lesson.setup))
+  const [session, setSession] = useState(0)
+  const tracker = useRef(new Tracker(found?.lesson.steps[0]?.check))
+  const api = useRef<TerminalApi>(null)
+
+  if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
+  const { world, lesson, index } = found
+  const wIndex = WORLDS.indexOf(world)
+  if (!worldUnlocked(progress, WORLDS, wIndex) || !lessonUnlocked(progress, world, index)) {
+    return <div className="page"><BackBar to={`#/w/${world.id}`} title="Урок закрыт" /><p className="empty">Сначала пройди предыдущие уроки.</p></div>
+  }
+  const s = lesson.steps[step]
+  const last = step === lesson.steps.length - 1
+  const needsAction = !!s.check
+
+  const advance = () => {
+    const nextIndex = step + 1
+    const best = progress.lessons[lesson.id] ?? 0
+    update(p => {
+      let q = touchDay(p)
+      if (nextIndex > best) {
+        q = { ...q, xp: q.xp + XP.step, lessons: { ...q.lessons, [lesson.id]: nextIndex } }
+        if (nextIndex === lesson.steps.length) q = { ...q, xp: q.xp + XP.lesson }
+      }
+      return addDeck(q, lesson.teaches.filter(t => /^[a-z]+$/i.test(t)))
+    })
+    if (last) {
+      sfx.win()
+      const nextLesson = world.lessons[index + 1]
+      go(nextLesson ? `#/l/${nextLesson.id}` : `#/w/${world.id}`)
+      return
+    }
+    setStep(nextIndex)
+    setSolved(false)
+    setHint(false)
+    setPanelOpen(true)
+    tracker.current.reset(lesson.steps[nextIndex].check)
+    api.current?.focus()
+  }
+
+  const onRun = (line: string, r: RunResult) => {
+    update(p => addDeck(p, r.commands.filter(c => c.code === 0).map(c => c.name)))
+    if (solved || !s.check) return
+    if (tracker.current.feed(shell, line, r)) {
+      setSolved(true)
+      setPanelOpen(true)
+      sfx.step()
+    } else if (r.lines.some(l => l.kind === 'err')) sfx.error()
+  }
+
+  const restart = () => {
+    setShell(shellFor(lesson.setup))
+    setSession(x => x + 1)
+    setStep(0)
+    setSolved(false)
+    setHint(false)
+    tracker.current.reset(lesson.steps[0].check)
+  }
+
+  const panel = (
+    <>
+      <div className="steps" aria-label={`Шаг ${step + 1} из ${lesson.steps.length}`}>
+        {lesson.steps.map((_, i) => <span key={i} className={i < step ? 'steps__d steps__d--done' : i === step ? 'steps__d steps__d--now' : 'steps__d'} />)}
+      </div>
+      <h2 className="brief__title">{lesson.title}</h2>
+      <div className="brief__text"><Rich text={s.text} /></div>
+      {s.task && (
+        <div className={solved ? 'task task--solved' : 'task'}>
+          <span className="task__label">{solved ? 'Готово' : 'Задание'}</span>
+          <p className="task__text">{inline(s.task)}</p>
+          {solved && s.done && <p className="task__done">{inline(s.done)}</p>}
+          {!solved && s.hint && (hint
+            ? <p className="task__hint"><code>{s.hint}</code></p>
+            : <button type="button" className="link" onClick={() => setHint(true)}>Подсказка</button>)}
+        </div>
+      )}
+      {(!needsAction || solved) && (
+        <button type="button" className="btn btn--go" onClick={advance} autoFocus={solved}>
+          {last ? 'Завершить урок' : 'Дальше'}
+        </button>
+      )}
+    </>
+  )
+
+  return (
+    <PlayLayout
+      theme={world.theme}
+      back={`#/w/${world.id}`}
+      title={`${index + 1}. ${lesson.title}`}
+      extra={<button type="button" className="ghost" onClick={restart} title="Начать урок заново">Заново</button>}
+      panel={panel}
+      panelOpen={panelOpen}
+      setPanelOpen={setPanelOpen}
+      term={<>
+        <Terminal shell={shell} onRun={onRun} title={themeOf(world.theme).frame} autoFocus apiRef={api} sessionKey={session} />
+        <QuickKeys api={api} />
+      </>}
+    />
+  )
+}
+
+export function MissionScreen({ id, progress, update }: ScreenProps & { id: string }) {
+  const found = findMission(id)
+  const [shell, setShell] = useState(() => shellFor(found?.mission.setup))
+  const [session, setSession] = useState(0)
+  const [hints, setHints] = useState(0)
+  const [lines, setLines] = useState(0)
+  const [result, setResult] = useState<{ stars: 1 | 2 | 3; xp: number } | null>(null)
+  const [panelOpen, setPanelOpen] = useState(true)
+  const tracker = useRef(new Tracker(found?.mission.check))
+  const api = useRef<TerminalApi>(null)
+  const startedAt = useMemo(() => Date.now(), [session])
+
+  if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
+  const { world, mission, index } = found
+  const wIndex = WORLDS.indexOf(world)
+  if (!worldUnlocked(progress, WORLDS, wIndex) || !worldLessonsDone(progress, world)) {
+    return <div className="page"><BackBar to={`#/w/${world.id}`} title="Испытание закрыто" /><p className="empty">Сначала пройди все уроки этого мира.</p></div>
+  }
+  const best = progress.missions[mission.id] ?? 0
+  const nextMission = world.missions[index + 1]
+
+  const onRun = (line: string, r: RunResult) => {
+    update(p => addDeck(p, r.commands.filter(c => c.code === 0).map(c => c.name)))
+    if (result) return
+    if (line.trim()) setLines(n => n + 1)
+    if (tracker.current.feed(shell, line, r)) {
+      const stars = starsFor(mission, tracker.current.lines, hints)
+      const gained = Math.max(0, stars - best) * XP.missionPerStar + (best === 0 && hints === 0 && tracker.current.lines <= mission.par ? XP.firstTry : 0)
+      update(p => ({ ...touchDay(p), xp: p.xp + gained, missions: { ...p.missions, [mission.id]: Math.max(best, stars) } }))
+      setResult({ stars, xp: gained })
+      sfx.win()
+      for (let i = 0; i < stars; i++) setTimeout(() => sfx.star(i), 500 + i * 250)
+    } else if (r.lines.some(l => l.kind === 'err')) sfx.error()
+  }
+
+  const reset = () => {
+    setShell(shellFor(mission.setup))
+    setSession(x => x + 1)
+    setLines(0)
+    setResult(null)
+    tracker.current.reset(mission.check)
+  }
+
+  const panel = (
+    <>
+      <h2 className="brief__title">{mission.title}</h2>
+      <div className="brief__text"><p>{inline(mission.story)}</p></div>
+      <div className="counter">
+        <span>Команд: <b className={lines > mission.par ? 'over' : ''}>{lines}</b> из нормы {mission.par}</span>
+        <span>Подсказок: {hints}</span>
+      </div>
+      <div className="hints">
+        {mission.hints.slice(0, hints).map((h, i) =>
+          i === mission.hints.length - 1
+            ? <pre key={i} className="hints__h hints__h--code">{h}</pre>
+            : <p key={i} className="hints__h">{inline(h)}</p>)}
+        {hints < mission.hints.length && !result && (
+          <button type="button" className="link" onClick={() => setHints(h => h + 1)}>
+            {hints === 0 ? 'Нужна подсказка (минус звезда)' : 'Еще подсказку'}
+          </button>
+        )}
+      </div>
+      <p className="best">Лучший результат: <Stars n={best} /></p>
+    </>
+  )
+
+  return (
+    <>
+      <PlayLayout
+        theme={world.theme}
+        back={`#/w/${world.id}`}
+        title={`Испытание: ${mission.title}`}
+        extra={<button type="button" className="ghost" onClick={reset} title="Вернуть все как было">Сброс</button>}
+        panel={panel}
+        panelOpen={panelOpen}
+        setPanelOpen={setPanelOpen}
+        term={<>
+          <Terminal shell={shell} onRun={onRun} title={themeOf(world.theme).frame} autoFocus apiRef={api} sessionKey={session} />
+          <QuickKeys api={api} />
+        </>}
+      />
+      {result && (
+        <div className={`win theme-${world.theme}`} role="dialog" aria-modal="true" aria-label="Задача решена">
+          <div className="win__card">
+            <p className="win__kicker">Задача решена</p>
+            <h2 className="win__title">{mission.title}</h2>
+            <Stars n={result.stars} big />
+            <p className="win__xp">{result.xp ? `+${result.xp} XP` : 'Опыт уже получен, это повтор'}</p>
+            <p className="win__time">Команд: {tracker.current.lines}, норма {mission.par}. Время: {fmtTime(Date.now() - startedAt)}</p>
+            {result.stars < 3 && <p className="win__tip">Для трех звезд: уложись в норму и обойдись без подсказок.</p>}
+            <div className="win__sol">
+              <span>Один из вариантов решения:</span>
+              <pre>{mission.solution}</pre>
+            </div>
+            <div className="win__actions">
+              <button type="button" className="btn btn--ghost" onClick={reset}>Еще раз</button>
+              {nextMission
+                ? <button type="button" className="btn btn--go" onClick={() => go(`#/m/${nextMission.id}`)} autoFocus>Следующая задача</button>
+                : <button type="button" className="btn btn--go" onClick={() => go('#/')} autoFocus>На карту миров</button>}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function fmtTime(ms: number): string {
+  const s = Math.round(ms / 1000)
+  return s < 60 ? `${s} с` : `${Math.floor(s / 60)} мин ${s % 60} с`
+}

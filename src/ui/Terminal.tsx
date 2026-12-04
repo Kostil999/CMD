@@ -1,0 +1,197 @@
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { complete, type Shell, type RunResult } from '../engine'
+
+export interface TermLine {
+  id: number
+  text: string
+  kind: 'out' | 'err' | 'cmd' | 'sys'
+}
+
+export interface TerminalApi {
+  insert: (text: string) => void
+  key: (k: 'up' | 'down' | 'tab' | 'enter' | 'left' | 'right' | 'clear') => void
+  focus: () => void
+  print: (text: string, kind?: TermLine['kind']) => void
+  reset: () => void
+  type: (cmd: string) => void
+}
+
+const CMD_COLORS = ['#0c0c0c', '#0037da', '#13a10e', '#3a96dd', '#c50f1f', '#881798', '#c19c00', '#cccccc', '#767676', '#3b78ff', '#16c60c', '#61d6d6', '#e74856', '#b4009e', '#f9f1a5', '#f2f2f2']
+
+export const BANNER = 'Microsoft Windows [Version 10.0.22631.4602]\n(c) Корпорация Майкрософт (Microsoft Corporation). Все права защищены.'
+
+let uid = 1
+
+interface Props {
+  shell: Shell
+  onRun?: (line: string, result: RunResult) => void
+  banner?: string
+  title: string
+  autoFocus?: boolean
+  apiRef?: Ref<TerminalApi>
+  /** Bumped by the parent when the shell object is replaced. */
+  sessionKey?: string | number
+}
+
+export function Terminal({ shell, onRun, banner = BANNER, title, autoFocus, apiRef, sessionKey }: Props) {
+  const [lines, setLines] = useState<TermLine[]>(() => initial(banner))
+  const [input, setInput] = useState('')
+  const [ask, setAsk] = useState<string | null>(null)
+  const [, force] = useState(0)
+  const histIdx = useRef<number | null>(null)
+  const tabState = useRef<{ list: string[]; idx: number } | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setLines(initial(banner))
+    setInput('')
+    setAsk(shell.pending?.prompt ?? null)
+  }, [sessionKey, banner, shell])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [lines, ask])
+
+  useEffect(() => {
+    if (autoFocus && matchMedia('(pointer: fine)').matches) inputRef.current?.focus()
+  }, [autoFocus, sessionKey])
+
+  const push = (add: TermLine[], clear = false) =>
+    setLines(prev => {
+      const next = clear ? add : [...prev, ...add]
+      return next.length > 600 ? next.slice(-600) : next
+    })
+
+  const run = (raw: string) => {
+    const prompt = ask ?? (shell.echoOn ? shell.prompt : '')
+    const echoLine: TermLine = { id: uid++, text: prompt + raw, kind: 'cmd' }
+    const result = shell.run(raw)
+    const out: TermLine[] = result.lines.map(l => ({ id: uid++, text: l.text, kind: l.kind === 'err' ? 'err' : 'out' }))
+    if (result.clear) push(out, true)
+    else push([echoLine, ...out, ...(raw.trim() && !ask && out.length ? [{ id: uid++, text: '', kind: 'out' as const }] : [])])
+    if (result.exit) push([{ id: uid++, text: '(exit: в тренажёре окно не закрывается, можно работать дальше)', kind: 'sys' }])
+    setAsk(result.ask ?? null)
+    setInput('')
+    histIdx.current = null
+    tabState.current = null
+    force(x => x + 1)
+    onRun?.(raw, result)
+  }
+
+  const history = () => shell.history
+
+  const api: TerminalApi = {
+    insert(text) {
+      const el = inputRef.current
+      if (!el) return
+      const s = el.selectionStart ?? input.length
+      const e = el.selectionEnd ?? input.length
+      const v = input.slice(0, s) + text + input.slice(e)
+      setInput(v)
+      tabState.current = null
+      requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + text.length, s + text.length) })
+    },
+    key(k) {
+      const el = inputRef.current
+      if (k === 'enter') return run(input)
+      if (k === 'tab') return doTab()
+      if (k === 'up' || k === 'down') return navHistory(k)
+      if (k === 'clear') { setInput(''); el?.focus(); return }
+      if (el) {
+        const pos = (el.selectionStart ?? 0) + (k === 'left' ? -1 : 1)
+        el.focus()
+        el.setSelectionRange(Math.max(0, pos), Math.max(0, pos))
+      }
+    },
+    focus: () => inputRef.current?.focus(),
+    print: (text, kind = 'sys') => push(text.split('\n').map(t => ({ id: uid++, text: t, kind }))),
+    reset: () => { setLines(initial(banner)); setAsk(null); setInput('') },
+    type: cmd => { setInput(cmd); requestAnimationFrame(() => inputRef.current?.focus()) }
+  }
+  useImperativeHandle(apiRef, () => api)
+
+  function navHistory(dir: 'up' | 'down') {
+    const h = history()
+    if (!h.length) return
+    let i = histIdx.current ?? h.length
+    i = dir === 'up' ? Math.max(0, i - 1) : i + 1
+    if (i >= h.length) { histIdx.current = null; setInput(''); return }
+    histIdx.current = i
+    setInput(h[i])
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (el) { el.focus(); el.setSelectionRange(h[i].length, h[i].length) }
+    })
+  }
+
+  function doTab() {
+    if (!tabState.current) {
+      const list = complete(shell, input)
+      if (!list.length) return
+      tabState.current = { list, idx: 0 }
+    } else {
+      tabState.current.idx = (tabState.current.idx + 1) % tabState.current.list.length
+    }
+    const v = tabState.current.list[tabState.current.idx]
+    setInput(v)
+    requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (el) { el.focus(); el.setSelectionRange(v.length, v.length) }
+    })
+  }
+
+  const prompt = ask ?? (shell.echoOn ? shell.prompt : '')
+  const c = shell.color
+  const colorStyle = c !== '07'
+    ? { '--term-bg': CMD_COLORS[parseInt(c[0], 16)], '--term-fg': CMD_COLORS[parseInt(c[1], 16)] } as React.CSSProperties
+    : undefined
+
+  return (
+    <section className="term" style={colorStyle} aria-label="Командная строка">
+      <header className="term__bar">
+        <span className="term__icon" aria-hidden>C:\</span>
+        <span className="term__title">{shell.title !== 'Командная строка' ? shell.title : title}</span>
+        <span className="term__dots" aria-hidden><i /><i /><i /></span>
+      </header>
+      <div
+        className="term__screen"
+        ref={scrollRef}
+        onMouseUp={() => { if (!getSelection()?.toString()) inputRef.current?.focus() }}
+      >
+        <div className="term__lines" role="log" aria-live="polite">
+          {lines.map(l => (
+            <div key={l.id} className={`term__line term__line--${l.kind}`}>{l.text}</div>
+          ))}
+        </div>
+        <label className="term__input">
+          <span className="term__prompt">{prompt}</span>
+          <input
+            ref={inputRef}
+            value={input}
+            onChange={e => { setInput(e.target.value); tabState.current = null }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') { e.preventDefault(); run(input) }
+              else if (e.key === 'Tab') { e.preventDefault(); doTab() }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); navHistory('up') }
+              else if (e.key === 'ArrowDown') { e.preventDefault(); navHistory('down') }
+              else if (e.key === 'Escape') { setInput('') }
+              else if (e.key.toLowerCase() === 'l' && e.ctrlKey) { e.preventDefault(); run('cls') }
+            }}
+            autoCapitalize="off"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="send"
+            aria-label="Ввод команды"
+          />
+        </label>
+      </div>
+    </section>
+  )
+}
+
+function initial(banner: string): TermLine[] {
+  return banner ? [...banner.split('\n').map(t => ({ id: uid++, text: t, kind: 'out' as const })), { id: uid++, text: '', kind: 'out' }] : []
+}
