@@ -20,10 +20,17 @@ const updateSW = registerSW({
 })
 
 // Keep the layout above the on-screen keyboard on phones
+// iOS shifts the page up when the keyboard opens: track the visible area (height and top offset)
+// so screens pinned with position: fixed stay exactly where the user sees them.
 const vv = window.visualViewport
-const setVh = () => document.documentElement.style.setProperty('--vh', `${(vv?.height ?? innerHeight)}px`)
+const setVh = () => {
+  const root = document.documentElement.style
+  root.setProperty('--vh', `${(vv?.height ?? innerHeight)}px`)
+  root.setProperty('--vv-top', `${Math.max(0, vv?.offsetTop ?? 0)}px`)
+}
 setVh()
 vv?.addEventListener('resize', setVh)
+vv?.addEventListener('scroll', setVh)
 addEventListener('resize', setVh)
 
 // Fixed-size app on phones: no pinch zoom, no double-tap zoom, no sideways drift.

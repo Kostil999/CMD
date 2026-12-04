@@ -404,7 +404,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 /* ---------- play (lesson & mission) ---------- */
 
 .play {
-  position: fixed; top: 0; left: 0; right: 0;
+  position: fixed; top: var(--vv-top, 0px); left: 0; right: 0;
   height: var(--vh); display: flex; flex-direction: column;
   background: var(--t-page); color: var(--t-panel-fg);
   padding: env(safe-area-inset-top) 0 0;
@@ -593,7 +593,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 
 /* ---------- sandbox & reference ---------- */
 
-.page--sandbox { max-width: 1100px; height: var(--vh); overflow: hidden; display: flex; flex-direction: column; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.page--sandbox { max-width: 1100px; height: var(--vh); overflow: hidden; position: fixed; top: var(--vv-top, 0px); left: 0; right: 0; display: flex; flex-direction: column; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .sbhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
 .sbhead__title, .refhead__title { margin: 6px 0 2px; font-size: 1.8rem; }
 .sbhead__sub, .refhead__sub { margin: 0; color: var(--ink-2); font-size: .95rem; }
@@ -853,3 +853,9 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 }
 
 .version { margin: 14px 4px 0; font-size: .82rem; }
+
+/* while typing, the bottom navigation would sit on top of the keyboard: hide it */
+body:has(.term__input input:focus) .bnav { display: none; }
+body:has(.term__input input:focus) .page--sandbox { padding-bottom: 8px; }
+.btn__hint { font-weight: 400; opacity: .7; font-size: .85em; margin-left: 6px; }
+@media (pointer: fine) { .btn__hint { display: none; } }

@@ -73,12 +73,15 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
     setSolved(false)
     setHint(false)
     setPanelOpen(true)
+    document.querySelector('.brief')?.scrollTo({ top: 0 })
     tracker.current.reset(lesson.steps[nextIndex].check)
     api.current?.focus()
   }
 
   const onRun = (line: string, r: RunResult, explained: number) => {
     update(p => recordRun(p, r, 'lesson', explained))
+    // an empty Enter after a solved step (or on a reading step) works like the "Дальше" button
+    if (!line.trim() && !r.ask && (solved || !s.check)) { advance(); return }
     if (solved || !s.check) return
     if (tracker.current.feed(shell, line, r)) {
       setSolved(true)
@@ -114,8 +117,15 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
         </div>
       )}
       {(!needsAction || solved) && (
-        <button type="button" className="btn btn--go" onClick={advance} autoFocus={solved}>
+        <button
+          type="button"
+          className="btn btn--go"
+          onPointerDown={e => { if (e.pointerType !== 'mouse') e.preventDefault() }}
+          onClick={advance}
+          autoFocus={solved && matchMedia('(pointer: fine)').matches}
+        >
           {last ? 'Завершить урок' : 'Дальше'}
+          <span className="btn__hint">или Enter</span>
         </button>
       )}
     </>
