@@ -4,6 +4,20 @@ import '@fontsource-variable/cascadia-code'
 import '@fontsource-variable/golos-text'
 import './styles.css'
 import { App } from './ui/App'
+import { registerSW } from 'virtual:pwa-register'
+
+// Updates: check on start, every 30 minutes and whenever the app comes back to the screen,
+// and reload by itself as soon as a new version is installed.
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() { updateSW(true) },
+  onRegisteredSW(_url, reg) {
+    if (!reg) return
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}) }
+    setInterval(check, 30 * 60 * 1000)
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
+  }
+})
 
 // Keep the layout above the on-screen keyboard on phones
 const vv = window.visualViewport
@@ -18,7 +32,8 @@ const block = (e: Event) => e.preventDefault()
 document.addEventListener('gesturestart', block, { passive: false })
 document.addEventListener('gesturechange', block, { passive: false })
 document.addEventListener('gestureend', block, { passive: false })
-document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault() }, { passive: false })
+document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault() }, { passive: false })
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || ('scale' in e && (e as TouchEvent & { scale: number }).scale !== 1)) e.preventDefault() }, { passive: false })
 let lastTouchEnd = 0
 document.addEventListener('touchend', e => {
   const now = Date.now()

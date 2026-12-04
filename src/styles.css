@@ -50,7 +50,9 @@ html, body {
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 #root { width: 100%; overflow-x: clip; }
-button, a, input, textarea, label, .qk__k { touch-action: manipulation; }
+/* pan-y everywhere: vertical scrolling only, no pinch and no double-tap zoom on any element
+   ("manipulation" would still allow pinch on links and buttons) */
+*, *::before, *::after { touch-action: pan-y; }
 img, svg, pre, table { max-width: 100%; }
 body {
   background: var(--hall);
@@ -849,3 +851,5 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
   .sbhead { margin-bottom: 10px; align-items: center; }
   .sbhead__title { margin: 0; }
 }
+
+.version { margin: 14px 4px 0; font-size: .82rem; }

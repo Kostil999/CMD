@@ -102,6 +102,8 @@ export function Settings({ progress, update }: ScreenProps) {
         {msg && <p className="setmsg" role="status">{msg}</p>}
       </section>
 
+      <p className="note version">Версия приложения от {__BUILD__}. Обновления приходят сами, приложение перезагрузится при выходе новой версии.</p>
+
       <section className="setgroup setgroup--danger">
         <h2 className="setgroup__title">Сброс</h2>
         {!confirmReset
