@@ -56,7 +56,9 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
     setPanelOpen(true)
     document.querySelector('.brief')?.scrollTo({ top: 0 })
     tracker.current.reset(lesson.steps[nextIndex].check)
-    api.current?.focus()
+    // phones: close the keyboard so the full text of the next step is visible; desktop keeps the cursor
+    if (matchMedia('(pointer: coarse)').matches) api.current?.blur()
+    else api.current?.focus()
   }
 
   const onRun = (line: string, r: RunResult, explained: number) => {

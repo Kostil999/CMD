@@ -52,6 +52,8 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
     setSession(s => s + 1)
     tracker.current.reset(d.check)
     setShowAnswer(false)
+    // next review exercise on a phone: close the keyboard to show the new task (speed mode keeps it open)
+    if (mode !== 'speed' && matchMedia('(pointer: coarse)').matches) api.current?.blur()
   }
 
   function finish(n: number) {

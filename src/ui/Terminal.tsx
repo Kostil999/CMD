@@ -13,6 +13,8 @@ export interface TerminalApi {
   insert: (text: string) => void
   key: (k: 'up' | 'down' | 'tab' | 'enter' | 'left' | 'right' | 'clear') => void
   focus: () => void
+  /** Hide the on-screen keyboard (phones) */
+  blur: () => void
   print: (text: string, kind?: TermLine['kind']) => void
   reset: () => void
   type: (cmd: string) => void
@@ -159,6 +161,7 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
       }
     },
     focus: () => inputRef.current?.focus(),
+    blur: () => inputRef.current?.blur(),
     print: (text, kind = 'sys') => push(text.split('\n').map(t => ({ id: uid++, text: t, kind }))),
     reset: () => { setLines(initial(banner)); setAsk(null); setInput('') },
     type: cmd => { setInput(cmd); requestAnimationFrame(() => inputRef.current?.focus()) }
