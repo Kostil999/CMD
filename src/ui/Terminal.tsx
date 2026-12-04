@@ -72,6 +72,8 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
       const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2
       const size = Math.max(8, Math.min(15 * scale, avail / (cols * monoRatio())))
       el.style.fontSize = `${size.toFixed(2)}px`
+      // when the keyboard opens the screen gets shorter: keep the input line in view
+      el.scrollTop = el.scrollHeight
     }
     fit()
     const ro = new ResizeObserver(fit)

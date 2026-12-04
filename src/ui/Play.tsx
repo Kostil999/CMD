@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { RunResult } from '../engine'
 import { WORLDS, stories } from '../content'
 import { shellFor, Tracker, XP, starsFor, worldLessonsDone, lessonUnlocked, worldUnlocked, worldComplete, recordRun } from '../game'
@@ -10,26 +10,7 @@ import { findLesson, findMission, go } from './App'
 import { touchDay } from './store'
 import { themeOf } from './themes'
 import { sfx } from './sound'
-
-function PlayLayout({ theme, back, title, extra, panel, term, panelOpen, setPanelOpen }: {
-  theme: string; back: string; title: string; extra?: ReactNode; panel: ReactNode; term: ReactNode
-  panelOpen: boolean; setPanelOpen: (v: boolean) => void
-}) {
-  return (
-    <div className={`play theme-${theme}`}>
-      <BackBar to={back} title={title}>{extra}</BackBar>
-      <div className="play__body">
-        <aside className={panelOpen ? 'brief' : 'brief brief--folded'}>
-          <button type="button" className="brief__fold" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen}>
-            {panelOpen ? 'Свернуть задание' : 'Показать задание'}
-          </button>
-          <div className="brief__inner">{panel}</div>
-        </aside>
-        <div className="play__term">{term}</div>
-      </div>
-    </div>
-  )
-}
+import { PlayLayout, MiniTask } from './PlayLayout'
 
 export function LessonScreen({ id, progress, update }: ScreenProps & { id: string }) {
   const found = findLesson(id)
@@ -138,6 +119,16 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
       title={`${index + 1}. ${lesson.title}`}
       extra={<button type="button" className="ghost" onClick={restart} title="Начать урок заново">Заново</button>}
       panel={panel}
+      mini={
+        <MiniTask
+          label={solved ? 'Готово' : `Шаг ${step + 1} из ${lesson.steps.length}`}
+          text={solved ? (s.done ?? 'Шаг пройден.') + ' Enter или кнопка - дальше.' : s.task ?? 'Прочитай текст урока и нажми Enter, чтобы продолжить.'}
+          hint={s.hint}
+          done={solved || !needsAction}
+          onNext={advance}
+          nextLabel={last ? 'Завершить' : 'Дальше'}
+        />
+      }
       panelOpen={panelOpen}
       setPanelOpen={setPanelOpen}
       term={<>
@@ -229,6 +220,17 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
         title={isStory ? mission.title : `Испытание: ${mission.title}`}
         extra={<button type="button" className="ghost" onClick={reset} title="Вернуть все как было">Сброс</button>}
         panel={panel}
+        mini={
+          <MiniTask
+            label={`Команд ${lines} из ${mission.par}`}
+            text={mission.story}
+            hint={hints > 0 ? mission.hints[hints - 1] : undefined}
+            hintVisible
+            aside={hints < mission.hints.length && !result
+              ? <button type="button" className="mini__btn" onPointerDown={e => { if (e.pointerType !== 'mouse') e.preventDefault() }} onClick={() => setHints(h => h + 1)}>{hints ? 'Еще подсказку' : 'Подсказка'}</button>
+              : undefined}
+          />
+        }
         panelOpen={panelOpen}
         setPanelOpen={setPanelOpen}
         term={<>

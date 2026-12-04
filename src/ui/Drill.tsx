@@ -5,6 +5,7 @@ import { shellFor, Tracker, recordRun, dailyDrill, reviewSet, speedQueue, dayKey
 import { Terminal, type TerminalApi } from './Terminal'
 import { QuickKeys } from './QuickKeys'
 import { BackBar, type ScreenProps } from './common'
+import { PlayLayout, MiniTask } from './PlayLayout'
 import { inline } from './Rich'
 import { touchDay } from './store'
 import { sfx } from './sound'
@@ -28,6 +29,7 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
   const [finished, setFinished] = useState(false)
   const [left, setLeft] = useState(SPEED_SECONDS)
   const [started, setStarted] = useState(mode !== 'speed')
+  const [panelOpen, setPanelOpen] = useState(true)
   const drill = queue[index % queue.length]
   const [shell, setShell] = useState(() => shellFor(drill?.setup))
   const [session, setSession] = useState(0)
@@ -110,15 +112,26 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
   )
 
   return (
-    <div className={`play theme-${THEMES[mode]}`}>
-      <BackBar to="#/train" title={TITLES[mode]} />
-      <div className="play__body">
-        <aside className="brief"><div className="brief__inner">{panel}</div></aside>
-        <div className="play__term">
+    <>
+      <PlayLayout
+        theme={THEMES[mode]}
+        back="#/train"
+        title={TITLES[mode]}
+        panel={panel}
+        mini={
+          <MiniTask
+            label={mode === 'speed' ? `${left} с, решено ${solved}` : mode === 'review' ? `Упражнение ${index + 1} из ${queue.length}` : 'Задача дня'}
+            text={drill.task}
+            hint={mode === 'speed' ? undefined : drill.answer}
+          />
+        }
+        panelOpen={panelOpen}
+        setPanelOpen={setPanelOpen}
+        term={<>
           <Terminal shell={shell} onRun={onRun} explain={progress.settings.explain} title={TITLES[mode]} autoFocus apiRef={api} sessionKey={session} banner="" />
           <QuickKeys api={api} />
-        </div>
-      </div>
+        </>}
+      />
       {mode === 'speed' && !started && (
         <div className={`win theme-${THEMES[mode]}`} role="dialog" aria-modal="true" aria-label="Старт">
           <div className="win__card">
@@ -150,6 +163,6 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
           </div>
         </div>
       )}
-    </div>
+    </>
   )
 }
