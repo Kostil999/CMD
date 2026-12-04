@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { RunResult } from '../engine'
-import { WORLDS } from '../content'
-import { shellFor, Tracker, XP, starsFor, worldLessonsDone, lessonUnlocked, worldUnlocked } from '../game'
+import { WORLDS, stories } from '../content'
+import { shellFor, Tracker, XP, starsFor, worldLessonsDone, lessonUnlocked, worldUnlocked, worldComplete, recordRun } from '../game'
 import { Terminal, type TerminalApi } from './Terminal'
 import { QuickKeys } from './QuickKeys'
 import { BackBar, Stars, type ScreenProps } from './common'
 import { Rich, inline } from './Rich'
 import { findLesson, findMission, go } from './App'
-import { addDeck, touchDay } from './store'
+import { touchDay } from './store'
 import { themeOf } from './themes'
 import { sfx } from './sound'
 
@@ -61,7 +61,7 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
         q = { ...q, xp: q.xp + XP.step, lessons: { ...q.lessons, [lesson.id]: nextIndex } }
         if (nextIndex === lesson.steps.length) q = { ...q, xp: q.xp + XP.lesson }
       }
-      return addDeck(q, lesson.teaches.filter(t => /^[a-z]+$/i.test(t)))
+      return q
     })
     if (last) {
       sfx.win()
@@ -77,8 +77,8 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
     api.current?.focus()
   }
 
-  const onRun = (line: string, r: RunResult) => {
-    update(p => addDeck(p, r.commands.filter(c => c.code === 0).map(c => c.name)))
+  const onRun = (line: string, r: RunResult, explained: number) => {
+    update(p => recordRun(p, r, 'lesson', explained))
     if (solved || !s.check) return
     if (tracker.current.feed(shell, line, r)) {
       setSolved(true)
@@ -131,7 +131,7 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
       panelOpen={panelOpen}
       setPanelOpen={setPanelOpen}
       term={<>
-        <Terminal shell={shell} onRun={onRun} title={themeOf(world.theme).frame} autoFocus apiRef={api} sessionKey={session} />
+        <Terminal shell={shell} onRun={onRun} explain={progress.settings.explain} title={themeOf(world.theme).frame} autoFocus apiRef={api} sessionKey={session} />
         <QuickKeys api={api} />
       </>}
     />
@@ -152,21 +152,28 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
 
   if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
   const { world, mission, index } = found
+  const isStory = world === stories
+  const backTo = isStory ? '#/train' : `#/w/${world.id}`
   const wIndex = WORLDS.indexOf(world)
-  if (!worldUnlocked(progress, WORLDS, wIndex) || !worldLessonsDone(progress, world)) {
-    return <div className="page"><BackBar to={`#/w/${world.id}`} title="Испытание закрыто" /><p className="empty">Сначала пройди все уроки этого мира.</p></div>
+  const need = isStory ? WORLDS.find(w => w.id === mission.requires) : null
+  const open = isStory ? !need || worldComplete(progress, need) : worldUnlocked(progress, WORLDS, wIndex) && worldLessonsDone(progress, world)
+  if (!open) {
+    return <div className="page"><BackBar to={backTo} title="Задача закрыта" /><p className="empty">{isStory ? `Сначала пройди мир ${need?.title}.` : 'Сначала пройди все уроки этого мира.'}</p></div>
   }
   const best = progress.missions[mission.id] ?? 0
   const nextMission = world.missions[index + 1]
 
-  const onRun = (line: string, r: RunResult) => {
-    update(p => addDeck(p, r.commands.filter(c => c.code === 0).map(c => c.name)))
+  const onRun = (line: string, r: RunResult, explained: number) => {
+    update(p => recordRun(p, r, 'mission', explained))
     if (result) return
     if (line.trim()) setLines(n => n + 1)
     if (tracker.current.feed(shell, line, r)) {
       const stars = starsFor(mission, tracker.current.lines, hints)
       const gained = Math.max(0, stars - best) * XP.missionPerStar + (best === 0 && hints === 0 && tracker.current.lines <= mission.par ? XP.firstTry : 0)
-      update(p => ({ ...touchDay(p), xp: p.xp + gained, missions: { ...p.missions, [mission.id]: Math.max(best, stars) } }))
+      update(p => ({
+        ...touchDay(p), xp: p.xp + gained, missions: { ...p.missions, [mission.id]: Math.max(best, stars) },
+        stats: { ...p.stats, stories: p.stats.stories + (isStory && best === 0 ? 1 : 0) }
+      }))
       setResult({ stars, xp: gained })
       sfx.win()
       for (let i = 0; i < stars; i++) setTimeout(() => sfx.star(i), 500 + i * 250)
@@ -208,21 +215,21 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
     <>
       <PlayLayout
         theme={world.theme}
-        back={`#/w/${world.id}`}
-        title={`Испытание: ${mission.title}`}
+        back={backTo}
+        title={isStory ? mission.title : `Испытание: ${mission.title}`}
         extra={<button type="button" className="ghost" onClick={reset} title="Вернуть все как было">Сброс</button>}
         panel={panel}
         panelOpen={panelOpen}
         setPanelOpen={setPanelOpen}
         term={<>
-          <Terminal shell={shell} onRun={onRun} title={themeOf(world.theme).frame} autoFocus apiRef={api} sessionKey={session} />
+          <Terminal shell={shell} onRun={onRun} explain={progress.settings.explain} title={themeOf(world.theme).frame} autoFocus apiRef={api} sessionKey={session} />
           <QuickKeys api={api} />
         </>}
       />
       {result && (
         <div className={`win theme-${world.theme}`} role="dialog" aria-modal="true" aria-label="Задача решена">
           <div className="win__card">
-            <p className="win__kicker">Задача решена</p>
+            <p className="win__kicker">{isStory ? 'Система починена' : 'Задача решена'}</p>
             <h2 className="win__title">{mission.title}</h2>
             <Stars n={result.stars} big />
             <p className="win__xp">{result.xp ? `+${result.xp} XP` : 'Опыт уже получен, это повтор'}</p>
@@ -234,9 +241,9 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
             </div>
             <div className="win__actions">
               <button type="button" className="btn btn--ghost" onClick={reset}>Еще раз</button>
-              {nextMission
+              {nextMission && !isStory
                 ? <button type="button" className="btn btn--go" onClick={() => go(`#/m/${nextMission.id}`)} autoFocus>Следующая задача</button>
-                : <button type="button" className="btn btn--go" onClick={() => go('#/')} autoFocus>На карту миров</button>}
+                : <button type="button" className="btn btn--go" onClick={() => go(isStory ? '#/train' : '#/')} autoFocus>{isStory ? 'К тренировкам' : 'На карту миров'}</button>}
             </div>
           </div>
         </div>

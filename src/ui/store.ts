@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { emptyProgress, dayKey, type Progress, type Storage } from '../game'
+import { emptyProgress, dayKey, normalize, type Progress, type Storage } from '../game'
 
 const KEY = 'cmd-trainer.progress.v1'
 
@@ -8,8 +8,7 @@ export const browserStorage: Storage = {
     try {
       const raw = localStorage.getItem(KEY)
       if (!raw) return null
-      const p = JSON.parse(raw) as Progress
-      return { ...emptyProgress(), ...p, settings: { ...emptyProgress().settings, ...p.settings } }
+      return normalize(JSON.parse(raw) as Partial<Progress>)
     } catch {
       return null
     }
@@ -29,11 +28,6 @@ export function useProgress() {
 export function touchDay(p: Progress): Progress {
   const k = dayKey(new Date())
   return p.days.includes(k) ? p : { ...p, days: [...p.days.slice(-120), k] }
-}
-
-export function addDeck(p: Progress, names: string[]): Progress {
-  const fresh = names.map(n => n.toLowerCase()).filter(n => n && !n.startsWith('<') && !p.deck.includes(n))
-  return fresh.length ? { ...p, deck: [...p.deck, ...fresh] } : p
 }
 
 /** Free sandbox disk is saved separately from progress. */

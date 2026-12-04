@@ -69,17 +69,28 @@ export function expandVars(line: string, lookup: (name: string) => string | unde
 }
 
 /** Split into chain items and pipelines, honouring quotes and ^ escapes. */
+const CONSUMES_REST = /^\s*@?\s*(if|for)(\s|\/|$)/i
+
+/** Split into chain items and pipelines, honouring quotes, ^ escapes and (blocks).
+ *  IF and FOR take the rest of the line as their body, like cmd.exe does. */
 export function splitChain(line: string): { op: ChainOp | null; pipes: string[] }[] {
   const result: { op: ChainOp | null; pipes: string[] }[] = []
   let current = ''
   let pipes: string[] = []
   let op: ChainOp | null = null
   let inQuotes = false
+  let depth = 0
   for (let i = 0; i < line.length; i++) {
     const ch = line[i]
+    if (!current.trim() && !inQuotes && depth === 0 && CONSUMES_REST.test(line.slice(i))) {
+      current += line.slice(i)
+      break
+    }
     if (ch === '"') { inQuotes = !inQuotes; current += ch; continue }
     if (!inQuotes && ch === '^' && i + 1 < line.length) { current += '^' + line[i + 1]; i++; continue }
-    if (!inQuotes && (ch === '&' || ch === '|')) {
+    if (!inQuotes && ch === '(') depth++
+    if (!inQuotes && ch === ')' && depth > 0) depth--
+    if (!inQuotes && depth === 0 && (ch === '&' || ch === '|')) {
       // "2>&1" and ">&2" are redirections, not operators
       if (ch === '&' && /[<>]$/.test(current)) { current += ch; continue }
       const dbl = line[i + 1] === ch
@@ -107,6 +118,20 @@ export function splitChain(line: string): { op: ChainOp | null; pipes: string[] 
   }
   if (pipes.length) result.push({ op, pipes })
   return result
+}
+
+/** Index of the ")" matching the "(" at position start, or -1. */
+export function matchParen(s: string, start: number): number {
+  let depth = 0
+  let q = false
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i]
+    if (ch === '"') q = !q
+    else if (!q && ch === '^') i++
+    else if (!q && ch === '(') depth++
+    else if (!q && ch === ')') { depth--; if (depth === 0) return i }
+  }
+  return -1
 }
 
 export function tokenize(s: string): string[] {
@@ -146,11 +171,21 @@ const NAME_BREAK = /[\s.\\/:+(;,=]/
 
 export function parseSimple(text: string, builtins: Set<string>): SimpleCommand {
   const redirects: Redirect[] = []
+  if (CONSUMES_REST.test(text)) {
+    const t = text.replace(/^[\s@]+/, '')
+    const m = /^(if|for)/i.exec(t)!
+    const argsRaw = t.slice(m[0].length).replace(/^\s+/, '')
+    return { name: m[0], argsRaw, args: tokenize(argsRaw), redirects, text }
+  }
   let rest = ''
   let inQuotes = false
+  let depth = 0
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]
     if (ch === '"') { inQuotes = !inQuotes; rest += ch; continue }
+    if (!inQuotes && ch === '(') depth++
+    if (!inQuotes && ch === ')' && depth > 0) depth--
+    if (depth > 0 && ch !== '(') { rest += ch; continue }
     if (!inQuotes && ch === '^' && i + 1 < text.length) { rest += ch + text[i + 1]; i++; continue }
     if (!inQuotes && (ch === '>' || ch === '<')) {
       let fd: 0 | 1 | 2 = ch === '<' ? 0 : 1
@@ -207,7 +242,7 @@ export function parseSimple(text: string, builtins: Set<string>): SimpleCommand 
     }
   }
   const echoLike = /^(echo|title|set|rem)$/i.test(name)
-  const raw = echoLike ? argsRaw.replace(/^[\s]/, '') : argsRaw.replace(/^\s+/, '')
+  const raw = echoLike ? argsRaw : argsRaw.replace(/^\s+/, '')
   return { name, argsRaw: raw, args: tokenize(raw), redirects, text }
 }
 

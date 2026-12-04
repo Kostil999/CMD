@@ -1,10 +1,11 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { complete, type Shell, type RunResult } from '../engine'
+import { complete, explainError, type Shell, type RunResult } from '../engine'
+import { Editor } from './Editor'
 
 export interface TermLine {
   id: number
   text: string
-  kind: 'out' | 'err' | 'cmd' | 'sys'
+  kind: 'out' | 'err' | 'cmd' | 'sys' | 'hint'
 }
 
 export interface TerminalApi {
@@ -24,7 +25,10 @@ let uid = 1
 
 interface Props {
   shell: Shell
-  onRun?: (line: string, result: RunResult) => void
+  /** explained: how many plain-language hints were shown for errors */
+  onRun?: (line: string, result: RunResult, explained: number) => void
+  /** Show plain-language explanations under errors */
+  explain?: boolean
   banner?: string
   title: string
   autoFocus?: boolean
@@ -33,7 +37,8 @@ interface Props {
   sessionKey?: string | number
 }
 
-export function Terminal({ shell, onRun, banner = BANNER, title, autoFocus, apiRef, sessionKey }: Props) {
+export function Terminal({ shell, onRun, explain = true, banner = BANNER, title, autoFocus, apiRef, sessionKey }: Props) {
+  const [editing, setEditing] = useState<string | null>(null)
   const [lines, setLines] = useState<TermLine[]>(() => initial(banner))
   const [input, setInput] = useState('')
   const [ask, setAsk] = useState<string | null>(null)
@@ -68,7 +73,16 @@ export function Terminal({ shell, onRun, banner = BANNER, title, autoFocus, apiR
     const prompt = ask ?? (shell.echoOn ? shell.prompt : '')
     const echoLine: TermLine = { id: uid++, text: prompt + raw, kind: 'cmd' }
     const result = shell.run(raw)
-    const out: TermLine[] = result.lines.map(l => ({ id: uid++, text: l.text, kind: l.kind === 'err' ? 'err' : 'out' }))
+    const out: TermLine[] = []
+    let explained = 0
+    const cmdName = result.commands.find(c => c.code !== 0)?.name ?? result.commands[0]?.name ?? ''
+    for (const l of result.lines) {
+      out.push({ id: uid++, text: l.text, kind: l.kind === 'err' ? 'err' : 'out' })
+      if (explain && l.kind === 'err') {
+        const why = explainError(shell, cmdName, l.text)
+        if (why) { out.push({ id: uid++, text: 'Подсказка: ' + why, kind: 'hint' }); explained++ }
+      }
+    }
     if (result.clear) push(out, true)
     else push([echoLine, ...out, ...(raw.trim() && !ask && out.length ? [{ id: uid++, text: '', kind: 'out' as const }] : [])])
     if (result.exit) push([{ id: uid++, text: '(exit: в тренажёре окно не закрывается, можно работать дальше)', kind: 'sys' }])
@@ -77,7 +91,22 @@ export function Terminal({ shell, onRun, banner = BANNER, title, autoFocus, apiR
     histIdx.current = null
     tabState.current = null
     force(x => x + 1)
-    onRun?.(raw, result)
+    if (result.edit) setEditing(result.edit)
+    onRun?.(raw, result, explained)
+  }
+
+  const saveEdit = (text: string | null) => {
+    const path = editing
+    setEditing(null)
+    if (path && text !== null) {
+      try {
+        shell.fs.writeFile(path, text.replace(/\r?\n/g, '\r\n'))
+        push([{ id: uid++, text: `Блокнот: сохранено в ${path}`, kind: 'sys' }])
+      } catch {
+        push([{ id: uid++, text: 'Блокнот: не удалось сохранить файл', kind: 'err' }])
+      }
+    }
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   const history = () => shell.history
@@ -188,6 +217,13 @@ export function Terminal({ shell, onRun, banner = BANNER, title, autoFocus, apiR
           />
         </label>
       </div>
+      {editing && (
+        <Editor
+          path={editing}
+          initial={shell.fs.isFile(editing) ? shell.fs.readFile(editing).replace(/\r\n/g, '\n') : ''}
+          onClose={saveEdit}
+        />
+      )}
     </section>
   )
 }

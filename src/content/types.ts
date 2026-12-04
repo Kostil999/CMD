@@ -22,6 +22,8 @@ export interface Setup {
   remove?: string[]
   /** Starting folder, default C:\Users\user */
   cwd?: string
+  /** Extra preparation: hide files, break the network, start processes. */
+  prepare?: (shell: Shell) => void
 }
 
 export interface Step {
@@ -59,6 +61,8 @@ export interface Mission {
   par: number
   /** A sample solution shown after solving. */
   solution: string
+  /** Story missions: world that must be completed first. */
+  requires?: string
 }
 
 export interface World {

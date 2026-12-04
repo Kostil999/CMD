@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { WORLDS } from '../content'
+import { WORLDS, stories, DRILLS, CARDS } from '../content'
+import { ALL_COMMANDS } from '../engine'
 import { shellFor, Tracker } from './index'
 
 /** Every mission must be solvable by its own sample solution. */
 describe('missions are solvable', () => {
-  for (const w of WORLDS) {
+  for (const w of [...WORLDS, stories]) {
     for (const m of w.missions) {
       it(`${w.id} ${m.title}`, () => {
         const sh = shellFor(m.setup)
@@ -44,4 +45,25 @@ describe('lesson hints work', () => {
       })
     }
   }
+})
+
+describe('drills are solvable', () => {
+  for (const d of DRILLS) {
+    it(d.id, () => {
+      const sh = shellFor(d.setup)
+      const t = new Tracker(d.check)
+      let ok = false
+      for (const line of d.answer.split('\n')) ok = t.feed(sh, line, sh.run(line)) || ok
+      expect(ok, d.answer).toBe(true)
+      expect(ALL_COMMANDS.some(c => c.names.includes(d.cmd)), d.cmd).toBe(true)
+    })
+  }
+})
+
+describe('cards cover real commands', () => {
+  it('every card is a command and every visible command has a card', () => {
+    const names = new Set(ALL_COMMANDS.flatMap(c => c.names))
+    for (const c of CARDS) expect(names.has(c.name), c.name).toBe(true)
+    for (const c of ALL_COMMANDS.filter(x => !x.hidden)) expect(CARDS.some(k => c.names.includes(k.name)), c.names[0]).toBe(true)
+  })
 })

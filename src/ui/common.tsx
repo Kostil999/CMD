@@ -53,16 +53,20 @@ export function Stars({ n, max = 3, big }: { n: number; max?: number; big?: bool
   )
 }
 
-export function BottomNav({ active }: { active: 'map' | 'sandbox' | 'ref' }) {
-  const items = [
+export type NavId = 'map' | 'train' | 'sandbox' | 'ref' | 'me'
+
+export function BottomNav({ active }: { active: NavId }) {
+  const items: { id: NavId; label: string; path: string; icon: string }[] = [
     { id: 'map', label: 'Карта', path: '#/', icon: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15' },
+    { id: 'train', label: 'Тренировка', path: '#/train', icon: 'M13 2L4 14h7l-1 8 9-12h-7z' },
     { id: 'sandbox', label: 'Песочница', path: '#/sandbox', icon: 'M3 5h18v14H3z M6 9l3 3-3 3 M11 15h6' },
-    { id: 'ref', label: 'Справочник', path: '#/ref', icon: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z M5 17a3 3 0 013-3h11' }
-  ] as const
+    { id: 'ref', label: 'Справочник', path: '#/ref', icon: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z M5 17a3 3 0 013-3h11' },
+    { id: 'me', label: 'Профиль', path: '#/me', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8z M4 21a8 8 0 0116 0' }
+  ]
   return (
     <nav className="bnav" aria-label="Разделы">
       {items.map(i => (
-        <a key={i.id} href={i.path} className={active === i.id ? 'bnav__i bnav__i--on' : 'bnav__i'} aria-current={active === i.id ? 'page' : undefined}>
+        <a key={i.id} href={i.path} className={active === i.id ? 'bnav__i bnav__i--on' : 'bnav__i'} aria-current={active === i.id ? 'page' : undefined} aria-label={i.label}>
           <svg viewBox="0 0 24 24" aria-hidden><path d={i.icon} /></svg>
           <span>{i.label}</span>
         </a>

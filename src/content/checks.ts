@@ -38,3 +38,27 @@ export const any = (...checks: Check[]): Check => c => checks.some(f => f(c))
 /** Files in a folder matching a test. */
 export const filesIn = (dir: string, c: CheckCtx): string[] =>
   c.shell.fs.isDir(dir) ? c.shell.fs.list(dir, true).filter(n => n.type === 'file').map(n => n.name) : []
+
+/** Run a player's script in a copy of the system (the real state is not touched).
+ *  answers go to SET /P and PAUSE in order. Returns the copy and everything printed. */
+export function runScript(c: CheckCtx, command: string, answers: string[] = []): { shell: import('../engine').Shell; out: string; err: string } | null {
+  const sh = c.shell.clone()
+  const out: string[] = []
+  const err: string[] = []
+  const take = (r: import('../engine').RunResult) => { for (const l of r.lines) (l.kind === 'err' ? err : out).push(l.text) }
+  let r = sh.run(command)
+  take(r)
+  let guard = 0
+  while (r.ask && guard++ < 20) {
+    r = sh.run(answers.shift() ?? '')
+    take(r)
+  }
+  if (!r.commands.length && !out.length && !err.length) return null
+  return { shell: sh, out: out.join('\n'), err: err.join('\n') }
+}
+
+/** A batch file exists and contains text matching re. */
+export const scriptHas = (path: string, re: RegExp): Check => fileHas(path, re)
+
+/** The last line ran a batch file. */
+export const ranBatch: Check = c => c.last.some(x => x.kind === 'batch')

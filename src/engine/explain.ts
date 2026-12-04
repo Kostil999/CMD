@@ -1,0 +1,81 @@
+// Plain-language explanations of cmd errors for learners. Pure TS.
+import type { Shell } from './shell'
+
+function distance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+    {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      // swapped neighbours ("dri" for "dir") count as one typo
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+    }
+  return d[a.length][b.length]
+}
+
+/** Keyboard layout mix-up: "вшк" typed instead of "dir". */
+const RU = 'йцукенгшщзхъфывапролджэячсмитьбю'
+const EN = "qwertyuiop[]asdfghjkl;'zxcvbnm,."
+function fromRussianLayout(s: string): string {
+  return [...s.toLowerCase()].map(c => { const i = RU.indexOf(c); return i >= 0 ? EN[i] : c }).join('')
+}
+
+export function suggestCommand(shell: Shell, typed: string): string | null {
+  const t = typed.toLowerCase()
+  const names = shell.commands().flatMap(c => c.names)
+  const layout = fromRussianLayout(t)
+  if (layout !== t && names.includes(layout)) return layout
+  let best: string | null = null
+  let bestD = 3
+  for (const n of names) {
+    const d = distance(t, n)
+    if (d < bestD || (d === bestD && best && n.length < best.length)) { bestD = d; best = n }
+  }
+  return bestD <= (t.length <= 3 ? 1 : 2) ? best : null
+}
+
+/** Explanation for an error line, or null when there is nothing useful to add. */
+export function explainError(shell: Shell, commandName: string, error: string): string | null {
+  const e = error.trim()
+  const cmd = commandName.toLowerCase()
+  const nr = /^"(.+)" не является внутренней или внешней/.exec(e)
+  if (nr) {
+    const typed = nr[1]
+    const s = suggestCommand(shell, typed)
+    if (/[а-яё]/i.test(typed) && s) return `Похоже, включена русская раскладка. Ты набрал "${typed}", а имел в виду ${s}.`
+    if (s) return `Такой команды нет. Возможно, ты имел в виду ${s}?`
+    if (/\.(txt|docx|jpg|png)$/i.test(typed)) return 'Это имя файла, а не команда. Чтобы посмотреть текстовый файл, используй type имя_файла.'
+    return 'Cmd не знает такой команды и не нашел программу с таким именем. Список команд: help.'
+  }
+  if (/^Системе не удается найти указанный путь/.test(e)) {
+    return cmd === 'cd' || cmd === 'chdir'
+      ? 'Папки с таким именем здесь нет. Посмотри содержимое через dir и дописывай имена клавишей Tab, так не будет опечаток.'
+      : 'Одной из папок в этом пути не существует. Проверь путь по частям через dir.'
+  }
+  if (/^Не удается найти указанный файл|^Не удается найти C:|^Файл не найден|^Не удается найти /.test(e)) {
+    return 'Файла с таким именем нет в этой папке. Проверь имя и расширение: dir покажет, что тут лежит.'
+  }
+  if (/^Папка не пуста/.test(e)) return 'rd удаляет только пустые папки. Чтобы удалить папку вместе со всем содержимым, добавь ключ /s.'
+  if (/^Подпапка или файл .* уже существует/.test(e)) return 'Такая папка или файл уже есть. Выбери другое имя или работай с существующей.'
+  if (/^Отказано в доступе/.test(e)) {
+    if (cmd === 'del' || cmd === 'erase') return 'del не удаляет папки и файлы только для чтения. Для папок есть rd, а для файлов только для чтения ключ /f.'
+    if (cmd === 'type') return 'type показывает только файлы. Чтобы увидеть содержимое папки, используй dir.'
+    return 'Нет доступа: это папка вместо файла, файл только для чтения или системный объект.'
+  }
+  if (/^Синтаксическая ошибка в имени/.test(e)) return 'В имени есть запрещенный символ. Нельзя использовать \\ / : * ? " < > |.'
+  if (/^Ошибка в синтаксисе команды|^Требуемый параметр отсутствует|^Синтаксическая ошибка в команде/.test(e)) {
+    return `Не хватает параметров или они в неправильном порядке. Справка по команде: ${cmd} /?`
+  }
+  if (/^Непредвиденное появление/.test(e)) return 'Символ стоит не на своем месте. Если > < | & нужны как обычный текст, поставь перед ними ^, например echo 5 ^> 3.'
+  if (/^FIND: неправильный формат параметра/.test(e)) return 'find требует текст для поиска в двойных кавычках: find "слово" файл.txt'
+  if (/^Найден повторяющийся файл/.test(e)) return 'Либо файл с новым именем уже есть, либо исходного файла нет. Проверь через dir.'
+  if (/^Неверно задано имя папки/.test(e)) return 'Это файл, а не папка. В файл нельзя перейти через cd.'
+  if (/^Недопустимый ключ/.test(e)) return `Такого ключа у команды нет. Все ключи: ${cmd} /?`
+  if (/не удалось обнаружить узел/.test(e)) return 'Такого адреса нет или нет связи с сетью. Проверь имя сайта и подключение через ipconfig.'
+  if (/вне пакетного сценария/.test(e)) return 'goto работает только внутри bat-файла, где есть метки.'
+  if (/^Не удается найти метку/.test(e)) return 'В скрипте нет такой метки. Метка пишется на отдельной строке с двоеточием: :имя'
+  if (/процесс ".*" не найден/.test(e)) return 'Нет запущенного процесса с таким именем. Посмотри точные имена в tasklist.'
+  if (/^Отсутствует операнд|^Деление на нуль|^Неверный оператор/.test(e)) return 'Ошибка в выражении set /a: проверь, что между числами есть операторы и нет деления на 0.'
+  return null
+}

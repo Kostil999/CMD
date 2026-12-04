@@ -39,6 +39,8 @@ export interface CommandDef {
 }
 
 export interface ExecutedCommand {
+  /** 'batch' when a .bat/.cmd file ran, 'exe' for programs */
+  kind?: 'builtin' | 'batch' | 'exe'
   name: string
   args: string[]
   argsRaw: string
@@ -53,6 +55,16 @@ export interface RunResult {
   commands: ExecutedCommand[]
   /** When set, the shell waits for an answer: show this text instead of the prompt. */
   ask?: string
+  /** NOTEPAD asked the UI to open an editor for this file. */
+  edit?: string
+}
+
+/** State of a running batch file. */
+export interface BatchFrame {
+  path: string
+  args: string[]
+  labels: Map<string, number>
+  jump: string | null
 }
 
 export interface Process {
@@ -105,6 +117,12 @@ export class Shell {
   computer: string
   processes: Process[]
   pending: { prompt: string; handler: AskHandler } | null = null
+  /** Stack of running batch files (GOTO, %1, EXIT /B work on the top one). */
+  frames: BatchFrame[] = []
+  /** Set by NOTEPAD, returned to the UI in RunResult.edit */
+  editRequest: string | null = null
+  /** Simulated network: ipconfig /release turns it off, /renew back on. */
+  netUp = true
   private registry = new Map<string, CommandDef>()
   private list: CommandDef[] = []
 
@@ -191,6 +209,16 @@ export class Shell {
     return this.fs.resolve(this.cwd, p)
   }
 
+  /** Independent copy: used by checks that run a player's script without touching the real state. */
+  clone(): Shell {
+    const sh = new Shell(this.list, {
+      fs: new VirtualFS(this.fs.snapshot()), cwd: this.cwd, user: this.user, computer: this.computer, processes: this.processes
+    })
+    sh.env = { ...this.env }
+    sh.netUp = this.netUp
+    return sh
+  }
+
   snapshot(): ShellSnapshot {
     return { fs: this.fs.snapshot(), cwd: this.cwd, env: { ...this.env }, history: [...this.history] }
   }
@@ -203,8 +231,8 @@ export class Shell {
   }
 
   run(input: string): RunResult {
-    const result: RunResult = { lines: [], clear: false, exit: false, commands: [] }
     if (this.pending) {
+      const result: RunResult = { lines: [], clear: false, exit: false, commands: [] }
       const p = this.pending
       this.pending = null
       const out: string[] = []
@@ -214,18 +242,35 @@ export class Shell {
         code = p.handler(input.trim(), { out: t => out.push(t), err: t => err.push(t) })
       } catch (e) {
         if (e instanceof FsError) err.push(fsErrorText(e))
+        else if (e instanceof ShellSignal && e.kind === 'exit') result.exit = true
         else throw e
       }
+      // keep order: handlers write out and err interleaved rarely, so out first is fine
       for (const t of out) for (const l of t.split('\n')) result.lines.push({ text: l, kind: 'out' })
       for (const t of err) result.lines.push({ text: t, kind: 'err' })
       this.errorlevel = typeof code === 'number' ? code : err.length ? 1 : 0
       result.commands.push({ name: '<answer>', args: [input.trim()], argsRaw: input.trim(), code: this.errorlevel, stdout: out.join('\n') })
-      if (this.pending) result.ask = (this.pending as { prompt: string }).prompt
+      this.finish(result)
       return result
     }
-    const line = input.trim()
+    const line = input.replace(/^\s+/, "")
     if (line) this.history.push(input)
-    if (!line) return result
+    const result = this.execLine(line)
+    this.finish(result)
+    return result
+  }
+
+  private finish(result: RunResult) {
+    if (this.pending) result.ask = this.pending.prompt
+    if (this.editRequest) { result.edit = this.editRequest; this.editRequest = null }
+  }
+
+  /** Execute one command line without touching history. Used by RUN, batch files and IF/FOR bodies. */
+  execLine(line: string): RunResult {
+    const result: RunResult = { lines: [], clear: false, exit: false, commands: [] }
+    // trailing spaces are kept on purpose: cmd keeps them in "set x=a " and "set /p q=Вопрос? "
+    line = line.replace(/^\s+/, '').replace(/[\r\n]+$/, '')
+    if (!line.trim()) return result
     // ":: comment" and "rem" are ignored entirely
     if (/^(::|rem(\s|$))/i.test(line)) return result
 
@@ -243,6 +288,7 @@ export class Shell {
     }
 
     let lastCode = 0
+    const frame = this.frames[this.frames.length - 1]
     for (const item of chain) {
       if (item.op === '&&' && lastCode !== 0) continue
       if (item.op === '||' && lastCode === 0) continue
@@ -256,10 +302,8 @@ export class Shell {
         if (result.exit) return result
       }
       this.errorlevel = lastCode
-      if (this.pending as unknown) break
+      if (this.pending || frame?.jump) break
     }
-    const pend = this.pending as { prompt: string } | null
-    if (pend) result.ask = pend.prompt
     return result
   }
 
@@ -289,6 +333,7 @@ export class Shell {
       code = 0
     } else {
       const def = this.registry.get(name)
+      this.lastKind = 'builtin'
       if (!def) {
         const ext = this.runFile(sc, outBuf, errBuf)
         if (ext === null) {
@@ -328,7 +373,7 @@ export class Shell {
     }
 
     const stdout = outBuf.join('\n')
-    result.commands.push({ name, args: sc.args, argsRaw: sc.argsRaw, code, stdout })
+    result.commands.push({ kind: this.lastKind, name, args: sc.args, argsRaw: sc.argsRaw, code, stdout })
 
     // output redirection
     let outTarget: { path: string; append: boolean } | null = null
@@ -389,27 +434,12 @@ export class Shell {
     if (!found) return null
     const lower = found.toLowerCase()
     if (lower.endsWith('.bat') || lower.endsWith('.cmd')) {
-      const body = this.fs.readFile(found)
-      let code = 0
-      for (const raw of body.split(/\r?\n/)) {
-        let l = raw.trim()
-        if (!l) continue
-        const silent = l.startsWith('@')
-        if (silent) l = l.slice(1)
-        if (/^echo\s+off$/i.test(l)) { this.echoOn = false; continue }
-        if (/^echo\s+on$/i.test(l)) { this.echoOn = true; continue }
-        if (this.echoOn && !silent) out.push('', this.prompt + l)
-        const saveHist = this.history.length
-        const r = this.run(l)
-        this.history.length = saveHist
-        for (const ln of r.lines) (ln.kind === 'err' ? err : out).push(ln.text)
-        code = this.errorlevel
-        if (r.exit) break
-      }
-      this.echoOn = true
+      const code = this.runBatch(found, sc.args, out, err)
+      this.lastKind = 'batch'
       return code
     }
     if (lower.endsWith('.exe')) {
+      this.lastKind = 'exe'
       const base = this.fs.baseName(found)
       const pid = 6000 + Math.floor(Math.random() * 3000)
       this.processes.push({ pid, name: base.toLowerCase(), memKb: 12_000, session: 'Console' })
@@ -417,6 +447,83 @@ export class Shell {
     }
     out.push(`(в тренажёре файл ${this.fs.baseName(found)} не запускается)`)
     return 0
+  }
+
+  private lastKind: ExecutedCommand['kind'] = 'builtin'
+
+  /** Run a batch file: labels, GOTO, %0-%9, multi-line (blocks), pauses for SET /P and PAUSE. */
+  runBatch(path: string, args: string[], out: string[], err: string[]): number {
+    const raw = this.fs.readFile(path).split(/\r?\n/)
+    // join multi-line ( ... ) blocks into one logical line
+    const lines: string[] = []
+    let acc = ''
+    let depth = 0
+    for (const r of raw) {
+      const t = r.replace(/^\s+/, '')
+      if (!acc) acc = t
+      // a new line inside a block ends the previous command, like in cmd
+      else if (t.trim()) acc = acc.trimEnd() + (t.startsWith(')') ? '' : acc.trimEnd().endsWith('(') ? ' ' : ' & ') + t
+      for (const ch of t.replace(/"[^"]*"/g, '')) {
+        if (ch === '(') depth++
+        else if (ch === ')') depth = Math.max(0, depth - 1)
+      }
+      if (depth === 0) { lines.push(acc); acc = '' }
+    }
+    if (acc) lines.push(acc)
+    const labels = new Map<string, number>()
+    lines.forEach((l, i) => {
+      const m = /^:([^:\s][^\s]*)/.exec(l)
+      if (m) labels.set(m[1].toLowerCase(), i)
+    })
+    const frame: BatchFrame = { path, args: [this.fs.baseName(path), ...args], labels, jump: null }
+    const echoBefore = this.echoOn
+
+    const go = (pc: number, o: (t: string) => void, e: (t: string) => void): number => {
+      this.frames.push(frame)
+      let code = 0
+      try {
+        while (pc < lines.length) {
+          let l = lines[pc++]
+          if (!l.trim() || l.startsWith(':')) continue
+          const silent = l.startsWith('@')
+          if (silent) l = l.slice(1).trim()
+          l = substituteArgs(l, frame.args)
+          if (this.echoOn && !silent && !/^rem(\s|$)/i.test(l)) { o(''); o(this.prompt + l) }
+          const r = this.execLine(l)
+          for (const ln of r.lines) (ln.kind === 'err' ? e : o)(ln.text)
+          code = this.errorlevel
+          if (r.exit) break
+          if (frame.jump) {
+            const target = frame.jump.replace(/^:/, '').toLowerCase()
+            frame.jump = null
+            if (target === 'eof') break
+            const at = labels.get(target)
+            if (at === undefined) { e(`Не удается найти метку пакетного файла - ${target}`); code = 1; break }
+            pc = at + 1
+            continue
+          }
+          if (this.pending) {
+            // pause the script until the user answers, then continue from the next line
+            const p = this.pending
+            const resumeAt = pc
+            this.pending = {
+              prompt: p.prompt,
+              handler: (ans, io) => {
+                const c = p.handler(ans, io)
+                if (this.pending) return c
+                return go(resumeAt, io.out, io.err)
+              }
+            }
+            return code
+          }
+        }
+      } finally {
+        this.frames.pop()
+      }
+      if (!this.pending) this.echoOn = echoBefore
+      return code
+    }
+    return go(0, t => out.push(t), t => err.push(t))
   }
 }
 
@@ -468,4 +575,13 @@ export function parseSwitches(args: string[]): { flags: Set<string>; values: Map
     } else pos.push(a)
   }
   return { flags, values, pos }
+}
+
+/** Replace %0-%9, %* and %~1 in a batch line. %% stays for FOR variables. */
+export function substituteArgs(line: string, args: string[]): string {
+  return line.replace(/%(~?)([0-9*])/g, (_, tilde: string, d: string) => {
+    if (d === '*') return args.slice(1).join(' ')
+    const v = args[Number(d)] ?? ''
+    return tilde ? v.replace(/^"|"$/g, '') : v
+  })
 }

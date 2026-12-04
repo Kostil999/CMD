@@ -49,8 +49,9 @@ const echo: CommandDef = {
     'Спецсимволы > < | & ^ экранируются знаком ^, например: echo 5 ^> 3'
   ].join('\n'),
   run(ctx) {
-    const raw = ctx.argsRaw
-    if (/^[.:;/\\(+[\]]/.test(raw)) { ctx.out(unescapeCaret(raw.slice(1))); return 0 }
+    // "echo." and "echo:text" are glued forms; "echo text" has one space that is not printed
+    if (/^[.:;/\\(+[\]]/.test(ctx.argsRaw)) { ctx.out(unescapeCaret(ctx.argsRaw.slice(1))); return 0 }
+    const raw = ctx.argsRaw.replace(/^\s/, '')
     const t = raw.trim()
     if (!t) { ctx.out(ctx.shell.echoOn ? msg.echoOn : msg.echoOff); return 0 }
     if (/^on$/i.test(t)) { ctx.shell.echoOn = true; return 0 }
@@ -147,7 +148,9 @@ const set: CommandDef = {
       }
     }
     if (/^\/p(\s|$)/i.test(raw)) {
-      const body = unquote(raw.slice(2).trim())
+      // keep the trailing space of the question: "set /p a=Имя? " shows "Имя? "
+      const rest = ctx.argsRaw.replace(/^\s+/, '').slice(2).replace(/^\s+/, '')
+      const body = /^".*"$/.test(rest.trim()) ? unquote(rest) : rest
       const eq = body.indexOf('=')
       if (eq <= 0) { ctx.err('Синтаксическая ошибка в команде.'); return 1 }
       const name = body.slice(0, eq)
@@ -218,16 +221,6 @@ const color: CommandDef = {
     if (v[0] === v[1]) return 1
     ctx.shell.color = v
     return 0
-  }
-}
-
-const exit: CommandDef = {
-  names: ['exit'],
-  summary: 'Выход из командной строки.',
-  usage: 'Завершение работы CMD.EXE или пакетного файла.\n\nEXIT [/B] [код_выхода]',
-  run(ctx) {
-    const code = parseInt(ctx.args.find(a => /^-?\d+$/.test(a)) ?? '0', 10)
-    throw new ShellSignal('exit', code)
   }
 }
 
@@ -474,6 +467,6 @@ const rem: CommandDef = {
 }
 
 export const systemCommands: CommandDef[] = [
-  help, cls, echo, ver, date, time, set, title, color, exit, pushd, popd, whoami, hostname,
+  help, cls, echo, ver, date, time, set, title, color, pushd, popd, whoami, hostname,
   tasklist, taskkill, path, prompt, vol, doskey, where, start, pause, rem
 ]

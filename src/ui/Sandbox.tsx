@@ -3,7 +3,8 @@ import { createShell, type ShellSnapshot, type RunResult, Shell, VirtualFS } fro
 import { Terminal, type TerminalApi } from './Terminal'
 import { QuickKeys } from './QuickKeys'
 import { BottomNav, type ScreenProps } from './common'
-import { loadSandbox, saveSandbox, clearSandbox, addDeck } from './store'
+import { loadSandbox, saveSandbox, clearSandbox } from './store'
+import { recordRun } from '../game'
 
 function makeShell(): Shell {
   const sh = createShell()
@@ -15,16 +16,16 @@ function makeShell(): Shell {
   return sh
 }
 
-export function Sandbox({ cmd, update }: ScreenProps & { cmd?: string }) {
+export function Sandbox({ cmd, update, progress }: ScreenProps & { cmd?: string }) {
   const [shell, setShell] = useState(makeShell)
   const [session, setSession] = useState(0)
   const api = useRef<TerminalApi>(null)
 
   useEffect(() => { if (cmd) api.current?.type(cmd) }, [cmd, session])
 
-  const onRun = (_: string, r: RunResult) => {
+  const onRun = (_: string, r: RunResult, explained: number) => {
     saveSandbox(shell.snapshot())
-    update(p => addDeck(p, r.commands.filter(c => c.code === 0).map(c => c.name)))
+    update(p => recordRun(p, r, 'sandbox', explained))
   }
 
   const reset = () => {
@@ -43,7 +44,7 @@ export function Sandbox({ cmd, update }: ScreenProps & { cmd?: string }) {
         <button type="button" className="ghost" onClick={reset}>Новый диск</button>
       </header>
       <div className="sbterm">
-        <Terminal shell={shell} onRun={onRun} title="Командная строка" autoFocus apiRef={api} sessionKey={session} />
+        <Terminal shell={shell} onRun={onRun} explain={progress.settings.explain} title="Командная строка" autoFocus apiRef={api} sessionKey={session} />
         <QuickKeys api={api} />
       </div>
       <BottomNav active="sandbox" />

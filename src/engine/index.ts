@@ -6,13 +6,15 @@ import { fileCommands } from './commands/files'
 import { systemCommands } from './commands/system'
 import { textCommands } from './commands/text'
 import { netCommands } from './commands/net'
+import { flowCommands } from './commands/flow'
 import { buildFs, type VirtualFS } from './vfs'
 
 export * from './shell'
 export * from './vfs'
 export { complete } from './complete'
+export { explainError, suggestCommand } from './explain'
 
-export const ALL_COMMANDS = [...systemCommands, ...fileCommands, ...textCommands, ...netCommands]
+export const ALL_COMMANDS = [...systemCommands, ...fileCommands, ...textCommands, ...netCommands, ...flowCommands]
 
 /** A typical Windows disk for free practice. */
 export function defaultFs(user = 'user'): VirtualFS {

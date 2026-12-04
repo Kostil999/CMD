@@ -42,6 +42,7 @@ export function shellFor(setup?: Setup): Shell {
   }
   const sh = createShell({ fs })
   if (setup?.cwd && sh.fs.isDir(setup.cwd)) sh.cwd = setup.cwd
+  setup?.prepare?.(sh)
   return sh
 }
 
@@ -73,6 +74,18 @@ export function starsFor(m: Mission, lines: number, hintsUsed: number): 1 | 2 | 
 
 // ---------- progress ----------
 
+export interface Stats {
+  lines: number
+  errors: number
+  explained: number
+  bats: number
+  daily: number
+  review: number
+  speedRuns: number
+  sandbox: number
+  stories: number
+}
+
 export interface Progress {
   xp: number
   /** lessonId -> number of completed steps; lesson is done when it equals steps.length */
@@ -83,6 +96,15 @@ export interface Progress {
   days: string[]
   /** Commands the player has used at least once, lowercased */
   deck: string[]
+  /** command -> last day it was used successfully */
+  lastUsed: Record<string, string>
+  /** day of the solved daily task */
+  dailyDone: string | null
+  /** best results in speed mode */
+  speedBest: number
+  stats: Stats
+  /** unlocked achievement ids */
+  achievements: string[]
   settings: Settings
 }
 
@@ -90,6 +112,8 @@ export interface Settings {
   fontScale: number
   sound: boolean
   reducedMotion: boolean
+  /** Explain errors in plain words under the error line */
+  explain: boolean
 }
 
 export const emptyProgress = (): Progress => ({
@@ -98,8 +122,59 @@ export const emptyProgress = (): Progress => ({
   missions: {},
   days: [],
   deck: [],
-  settings: { fontScale: 1, sound: true, reducedMotion: false }
+  lastUsed: {},
+  dailyDone: null,
+  speedBest: 0,
+  stats: { lines: 0, errors: 0, explained: 0, bats: 0, daily: 0, review: 0, speedRuns: 0, sandbox: 0, stories: 0 },
+  achievements: [],
+  settings: { fontScale: 1, sound: true, reducedMotion: false, explain: true }
 })
+
+/** Fill fields that older saves do not have. */
+export function normalize(p: Partial<Progress>): Progress {
+  const e = emptyProgress()
+  return {
+    ...e,
+    ...p,
+    stats: { ...e.stats, ...(p.stats ?? {}) },
+    settings: { ...e.settings, ...(p.settings ?? {}) },
+    lessons: p.lessons ?? {},
+    missions: p.missions ?? {},
+    lastUsed: p.lastUsed ?? {},
+    achievements: p.achievements ?? [],
+    deck: p.deck ?? [],
+    days: p.days ?? []
+  }
+}
+
+/** Book-keeping after every command line, wherever it was typed. */
+export function recordRun(p: Progress, r: RunResult, where: 'lesson' | 'mission' | 'sandbox' | 'drill', explained = 0): Progress {
+  const today = dayKey(new Date())
+  const okNames = r.commands.filter(c => c.code === 0 && !c.name.startsWith('<') && c.kind === 'builtin').map(c => c.name)
+  const deck = [...p.deck]
+  const lastUsed = { ...p.lastUsed }
+  for (const n of okNames) {
+    if (!deck.includes(n)) deck.push(n)
+    lastUsed[n] = today
+  }
+  const errors = r.lines.filter(l => l.kind === 'err').length
+  const bats = r.commands.filter(c => c.kind === 'batch').length
+  const days = p.days.includes(today) ? p.days : [...p.days.slice(-120), today]
+  return {
+    ...p,
+    deck,
+    lastUsed,
+    days,
+    stats: {
+      ...p.stats,
+      lines: p.stats.lines + (r.commands.length ? 1 : 0),
+      errors: p.stats.errors + errors,
+      explained: p.stats.explained + explained,
+      bats: p.stats.bats + bats,
+      sandbox: p.stats.sandbox + (where === 'sandbox' && r.commands.length ? 1 : 0)
+    }
+  }
+}
 
 export function lessonDone(p: Progress, w: World, lessonId: string): boolean {
   const l = w.lessons.find(x => x.id === lessonId)
@@ -147,3 +222,6 @@ export interface Storage {
   load(): Progress | null
   save(p: Progress): void
 }
+
+export * from './practice'
+export * from './achievements'

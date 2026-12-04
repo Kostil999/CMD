@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { WORLDS } from '../content'
-import { lessonDone, worldStars, worldUnlocked, worldComplete } from '../game'
+import { lessonDone, worldStars, worldUnlocked, worldComplete, dayKey } from '../game'
 import { BottomNav, RankBadge, Streak, Stars, type ScreenProps } from './common'
 import { themeOf } from './themes'
 
@@ -42,12 +42,20 @@ export function MapScreen({ progress }: ScreenProps) {
           <span className="hero__cursor" aria-hidden />
         </h1>
         <p className="hero__sub">Тренажёр командной строки Windows. Каждый мир сначала учит, потом проверяет испытанием.</p>
+        <div className="hero__actions">
         {next && (
           <a className="cta" href={next.href}>
             <span className="cta__small">{progress.xp ? 'Продолжить' : 'Начать'}: {next.world}</span>
             <span className="cta__big">{next.label}</span>
           </a>
         )}
+        {progress.xp > 0 && (
+          <a className={progress.dailyDone === dayKey(new Date()) ? 'daily daily--done' : 'daily'} href="#/drill/daily">
+            <span className="daily__k">Задача дня</span>
+            <span className="daily__v">{progress.dailyDone === dayKey(new Date()) ? 'Решена' : '+50 XP'}</span>
+          </a>
+        )}
+        </div>
       </header>
 
       <ol className="worlds">

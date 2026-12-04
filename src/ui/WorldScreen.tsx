@@ -21,6 +21,7 @@ export function WorldScreen({ id, progress }: ScreenProps & { id: string }) {
         <h1 className="wintro__title">{w.title}</h1>
         <p className="wintro__tag">{w.tagline}</p>
         <p className="wintro__era">{themeOf(w.theme).era}</p>
+        <a className="ghost wintro__cheat" href={`#/cheat/${w.id}`}>Шпаргалка мира</a>
       </section>
 
       <h2 className="sect">Обучение</h2>

@@ -58,8 +58,11 @@ const ipconfig: CommandDef = {
     }
     ctx.out('Адаптер Ethernet Ethernet:')
     ctx.out('')
-    if (a === '/release') {
+    if (a === '/release') ctx.shell.netUp = false
+    if (a === '/renew') ctx.shell.netUp = true
+    if (!ctx.shell.netUp) {
       ctx.out('   Состояние среды. . . . . . . . : Среда передачи недоступна.')
+      ctx.out('   DNS-суффикс подключения . . . . . : ')
       return 0
     }
     ctx.out('   DNS-суффикс подключения . . . . . : fritz.box')
@@ -104,6 +107,17 @@ const ping: CommandDef = {
     }
     if (!host) { ctx.out(ping.usage); return 1 }
     const key = host.toLowerCase()
+    if (!ctx.shell.netUp && !key.startsWith('127.') && key !== 'localhost') {
+      if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { ctx.err(msg.pingUnknownHost(host)); return 1 }
+      ctx.out('')
+      ctx.out(`Обмен пакетами с ${host} с ${size} байтами данных:`)
+      for (let i = 0; i < count; i++) ctx.out('PING: сбой передачи. Общий сбой.')
+      ctx.out('')
+      ctx.out(`Статистика Ping для ${host}:`)
+      ctx.out(`    Пакетов: отправлено = ${count}, получено = 0, потеряно = ${count}`)
+      ctx.out('    (100% потерь)')
+      return 1
+    }
     let ip = HOSTS[key]
     if (!ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) ip = host
     if (!ip) { ctx.err(msg.pingUnknownHost(host)); return 1 }

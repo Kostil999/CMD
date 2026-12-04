@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { ALL_COMMANDS } from '../engine'
 import { BottomNav, type ScreenProps } from './common'
+import { Collection } from './Cards'
 
-export function Reference({ progress }: ScreenProps) {
+export function Reference({ progress, tab }: ScreenProps & { tab?: string }) {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const list = useMemo(() => {
@@ -17,7 +18,13 @@ export function Reference({ progress }: ScreenProps) {
   return (
     <div className="page page--ref">
       <header className="refhead">
-        <h1 className="refhead__title">Справочник</h1>
+        <div className="tabs" role="tablist">
+          <a role="tab" href="#/ref" aria-selected={tab !== 'cards'} className={tab !== 'cards' ? 'tabs__t tabs__t--on' : 'tabs__t'}>Справочник</a>
+          <a role="tab" href="#/ref/cards" aria-selected={tab === 'cards'} className={tab === 'cards' ? 'tabs__t tabs__t--on' : 'tabs__t'}>Коллекция</a>
+        </div>
+      </header>
+      {tab === 'cards' ? <Collection progress={progress} /> : <>
+      <header className="refhead">
         <p className="refhead__sub">Освоено команд: <b>{learned}</b> из {ALL_COMMANDS.length}. Команда считается освоенной, когда ты хоть раз выполнил ее без ошибки.</p>
         <input className="search" type="search" placeholder="Найти команду или действие: копировать, удалить..." value={q} onChange={e => setQ(e.target.value)} aria-label="Поиск по командам" />
       </header>
@@ -42,6 +49,7 @@ export function Reference({ progress }: ScreenProps) {
         })}
         {!list.length && <li className="empty">Ничего не нашлось. Попробуй другое слово или открой help в песочнице.</li>}
       </ul>
+      </>}
       <BottomNav active="ref" />
     </div>
   )

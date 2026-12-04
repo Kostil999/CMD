@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
-import { WORLDS } from '../content'
-import { rankFor } from '../game'
+import { WORLDS, stories } from '../content'
+import { rankFor, newAchievements } from '../game'
 import { useProgress } from './store'
 import { MapScreen } from './MapScreen'
 import { WorldScreen } from './WorldScreen'
 import { LessonScreen, MissionScreen } from './Play'
 import { Sandbox } from './Sandbox'
 import { Reference } from './Reference'
-import { setSound } from './sound'
+import { setSound, sfx } from './sound'
+import { Train } from './Train'
+import { DrillScreen } from './Drill'
+import { Cheat } from './Cheat'
+import { Profile } from './Profile'
+import { Settings } from './Settings'
 
 export type Route =
   | { name: 'map' }
@@ -15,7 +20,12 @@ export type Route =
   | { name: 'lesson'; id: string }
   | { name: 'mission'; id: string }
   | { name: 'sandbox'; cmd?: string }
-  | { name: 'ref' }
+  | { name: 'ref'; tab?: string }
+  | { name: 'train' }
+  | { name: 'drill'; mode: 'daily' | 'review' | 'speed' }
+  | { name: 'cheat'; id: string }
+  | { name: 'me' }
+  | { name: 'settings' }
 
 export function parseHash(h: string): Route {
   const [, a, b] = h.replace(/^#/, '').split('/')
@@ -23,7 +33,12 @@ export function parseHash(h: string): Route {
   if (a === 'l' && b) return { name: 'lesson', id: b }
   if (a === 'm' && b) return { name: 'mission', id: b }
   if (a === 'sandbox') return { name: 'sandbox', cmd: b ? decodeURIComponent(b) : undefined }
-  if (a === 'ref') return { name: 'ref' }
+  if (a === 'ref') return { name: 'ref', tab: b }
+  if (a === 'train') return { name: 'train' }
+  if (a === 'drill' && (b === 'daily' || b === 'review' || b === 'speed')) return { name: 'drill', mode: b }
+  if (a === 'cheat' && b) return { name: 'cheat', id: b }
+  if (a === 'me') return { name: 'me' }
+  if (a === 'settings') return { name: 'settings' }
   return { name: 'map' }
 }
 
@@ -38,7 +53,7 @@ export function findLesson(id: string) {
 }
 
 export function findMission(id: string) {
-  for (const w of WORLDS) {
+  for (const w of [...WORLDS, stories]) {
     const i = w.missions.findIndex(m => m.id === id)
     if (i >= 0) return { world: w, mission: w.missions[i], index: i }
   }
@@ -63,11 +78,25 @@ export function App() {
     document.documentElement.classList.toggle('reduce-motion', progress.settings.reducedMotion)
   }, [progress.settings])
 
+  // achievements: unlock and announce
+  useEffect(() => {
+    const fresh = newAchievements(progress)
+    if (!fresh.length) return
+    update(p => ({ ...p, achievements: [...p.achievements, ...fresh.map(a => a.id)] }))
+    setToast(fresh.length <= 2 ? `Достижение: ${fresh.map(a => a.title).join(', ')}` : `Новые достижения: ${fresh.length}. Смотри в профиле`)
+    sfx.win()
+  }, [progress, update])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 4000)
+    return () => clearTimeout(t)
+  }, [toast])
+
   useEffect(() => {
     const r = rankFor(progress.xp)
     if (r.level > prevRank) {
       setToast(`Новое звание: ${r.title}`)
-      setTimeout(() => setToast(null), 3500)
     }
     setPrevRank(r.level)
   }, [progress.xp, prevRank])
@@ -79,7 +108,12 @@ export function App() {
     case 'lesson': screen = <LessonScreen key={route.id} id={route.id} {...props} />; break
     case 'mission': screen = <MissionScreen key={route.id} id={route.id} {...props} />; break
     case 'sandbox': screen = <Sandbox cmd={route.cmd} {...props} />; break
-    case 'ref': screen = <Reference {...props} />; break
+    case 'ref': screen = <Reference tab={route.tab} {...props} />; break
+    case 'train': screen = <Train {...props} />; break
+    case 'drill': screen = <DrillScreen key={route.mode + location.hash} mode={route.mode} {...props} />; break
+    case 'cheat': screen = <Cheat id={route.id} />; break
+    case 'me': screen = <Profile {...props} />; break
+    case 'settings': screen = <Settings {...props} />; break
     default: screen = <MapScreen {...props} />
   }
   return (
