@@ -19,7 +19,7 @@ export const world5: World = {
     {
       id: 'w5-l1',
       title: 'Мой адрес',
-      teaches: ['ipconfig', 'ipconfig /all', 'getmac'],
+      teaches: ['ipconfig', 'ipconfig /all', 'getmac', 'ipconfig /renew'],
       steps: [
         {
           text: 'Каждое устройство в сети имеет **IP-адрес**, как номер квартиры. Дома адреса раздает роутер, и обычно они выглядят так: `192.168.x.x`.\n\nКоманда `ipconfig` показывает адрес твоего компьютера, маску сети и **основной шлюз**: это адрес роутера, через который идет весь интернет.',
@@ -44,7 +44,14 @@ export const world5: World = {
           task: 'Выведи MAC-адрес через getmac.',
           hint: 'getmac',
           check: all(ran('getmac'), outputHas(/3C-7C-3F/)),
-          done: 'IP-адрес может меняться, а MAC остается тем же. Дальше проверим связь.'
+          done: 'IP-адрес может меняться, а MAC остается тем же.'
+        },
+        {
+          text: 'Адрес компьютеру выдает роутер. Если сеть глючит или ipconfig показывает, что адреса нет, его просят заново: `ipconfig /renew` получает новый адрес у роутера. Есть и обратная команда `ipconfig /release`: она отпускает текущий адрес, и сеть пропадает, пока не сделаешь /renew.',
+          task: 'Запроси у роутера адрес заново.',
+          hint: 'ipconfig /renew',
+          check: ranWith('ipconfig', /\/renew/i),
+          done: 'Это первое лекарство, когда интернет пропал после чужих экспериментов. Дальше проверим связь.'
         }
       ]
     },
@@ -136,9 +143,9 @@ export const world5: World = {
           check: all(ran('type'), outputHas(/localhost/))
         },
         {
-          text: 'Если направить сайт на `127.0.0.1` (это сам компьютер), он перестанет открываться. Так блокируют отвлекающие сайты и рекламу.\n\nВ настоящей Windows менять hosts можно только из окна администратора.',
+          text: 'Если направить сайт на `127.0.0.1` (это сам компьютер), он перестанет открываться. Так блокируют отвлекающие сайты и рекламу.\n\nСтроку дописывают в конец hosts через echo и две стрелки:\n\n`echo адрес имя_сайта>> путь_к_hosts`\n\nОдна стрелка `>` стерла бы весь файл. В одной строке можно указать несколько имен через пробел: `адрес имя1 имя2`.\n\nВ настоящей Windows менять hosts можно только из окна администратора.',
           task: 'Допиши в hosts строку 127.0.0.1 vk.com и проверь через ping vk.com, куда теперь ведет имя.',
-          hint: 'echo 127.0.0.1 vk.com>> C:\\Windows\\System32\\drivers\\etc\\hosts, затем ping vk.com',
+          hint: 'echo 127.0.0.1 vk.com>> C:\\Windows\\System32\\drivers\\etc\\hosts\nping vk.com',
           check: all(c => hostsEntries(c.shell)['vk.com'] === '127.0.0.1', ranWith('ping', /vk\.com/i), outputHas(/127\.0\.0\.1/))
         },
         {
@@ -180,6 +187,12 @@ export const world5: World = {
           check: all(ran('tasklist'), outputHas(/chrome\.exe/))
         },
         {
+          text: 'Если процесс подозрительный, его закрывают по PID: `taskkill /f /pid номер`. Ключ `/f` закрывает принудительно, даже если программа сопротивляется. Подробнее про процессы будет в мире 6.',
+          task: 'Закрой процесс с PID 3312.',
+          hint: 'taskkill /f /pid 3312',
+          check: c => c.last.some(x => x.name === 'taskkill') && !c.shell.processes.some(p => p.pid === 3312)
+        },
+        {
           text: '`arp -a` показывает соседей по домашней сети, которых компьютер уже видел: их IP и MAC. Неизвестный MAC в списке повод проверить, кто подключился к твоему Wi-Fi.',
           task: 'Выведи таблицу соседей.',
           hint: 'arp -a',
@@ -215,7 +228,7 @@ export const world5: World = {
         {
           text: '`-o имя` сохраняет ответ в файл вместо экрана. Так скачивают что угодно.',
           task: 'Скачай https://cmd.trainer/notes.txt в файл notes.txt и выведи его на экран.',
-          hint: 'curl -o notes.txt https://cmd.trainer/notes.txt, затем type notes.txt',
+          hint: 'curl -o notes.txt https://cmd.trainer/notes.txt\ntype notes.txt',
           check: all(isFile(`${DL}\\notes.txt`), ran('type'), outputHas(/Заметки с сервера/)),
           done: 'Мир сети пройден. Впереди испытание.'
         }

@@ -12,6 +12,12 @@ import { themeOf } from './themes'
 import { sfx } from './sound'
 import { PlayLayout, MiniTask } from './PlayLayout'
 
+/** Where to type the hint: a plain command goes into the terminal; several lines are entered one by one. */
+function stepHintNote(hint?: string): string | undefined {
+  if (!hint || /Напечатай|Стрелка|Любое слово|Просто/.test(hint)) return undefined
+  return hint.includes('\n') ? 'Набирай в терминале по одной строке, Enter после каждой:' : 'Набери в терминале:'
+}
+
 export function LessonScreen({ id, progress, update }: ScreenProps & { id: string }) {
   const found = findLesson(id)
   const [step, setStep] = useState(0)
@@ -82,6 +88,7 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
     tracker.current.reset(lesson.steps[0].check)
   }
 
+  const hintNote = stepHintNote(s.hint)
   const panel = (
     <>
       <div className="steps" aria-label={`Шаг ${step + 1} из ${lesson.steps.length}`}>
@@ -95,7 +102,7 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
           <p className="task__text">{inline(s.task)}</p>
           {solved && s.done && <p className="task__done">{inline(s.done)}</p>}
           {!solved && s.hint && (hint
-            ? <p className="task__hint"><code>{s.hint}</code></p>
+            ? <p className="task__hint">{hintNote && <span className="task__hintnote">{hintNote}</span>}<code>{s.hint}</code></p>
             : <button type="button" className="link" onClick={() => setHint(true)}>Подсказка</button>)}
         </div>
       )}
@@ -126,6 +133,7 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
           label={solved ? 'Готово' : `Шаг ${step + 1} из ${lesson.steps.length}`}
           text={solved ? (s.done ?? 'Шаг пройден.') + ' Enter или кнопка - дальше.' : s.task ?? 'Прочитай текст урока и нажми Enter, чтобы продолжить.'}
           hint={s.hint}
+          hintNote={hintNote}
           done={solved || !needsAction}
           onNext={advance}
           nextLabel={last ? 'Завершить' : 'Дальше'}

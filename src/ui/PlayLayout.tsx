@@ -51,10 +51,12 @@ export function PlayLayout({ theme, back, title, extra, panel, mini, term, panel
 }
 
 /** Thin task strip. Buttons keep the keyboard open (no focus change on touch). */
-export function MiniTask({ label, text, hint, hintVisible, done, onNext, nextLabel = 'Дальше', aside }: {
+export function MiniTask({ label, text, hint, hintNote, hintVisible, done, onNext, nextLabel = 'Дальше', aside }: {
   label: string
   text: string
   hint?: string
+  /** Short line above the hint: where to type it */
+  hintNote?: string
   /** Show the hint right away, without a toggle (missions: hints are opened one by one) */
   hintVisible?: boolean
   done?: boolean
@@ -83,6 +85,7 @@ export function MiniTask({ label, text, hint, hintVisible, done, onNext, nextLab
       <p className={expanded ? 'mini__text mini__text--open' : 'mini__text'} onPointerDown={keep} onClick={() => setExpanded(v => !v)}>
         {inline(text)}
       </p>
+      {(showHint || hintVisible) && hint && hintNote && <span className="mini__hintnote">{hintNote}</span>}
       {(showHint || hintVisible) && hint && <pre className="mini__hint">{hint}</pre>}
     </div>
   )

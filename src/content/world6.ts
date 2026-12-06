@@ -25,13 +25,13 @@ export const world6: World = {
           check: all(ran('systeminfo'), outputHas(/Название ОС/))
         },
         {
-          text: 'Вывод длинный, поэтому его фильтруют. find ищет одно слово, а `findstr /c:"фраза"` ищет фразу целиком, и таких фраз можно указать несколько.',
+          text: 'Вывод длинный, поэтому его фильтруют через конвейер, как в мире 3: `команда | find "текст"`. find ищет и кусок слова, поэтому одним куском можно поймать сразу несколько похожих строк. Про память в выводе systeminfo две строки: Полный объем физической памяти и Доступная физическая память. Подумай, какой кусок есть в обеих.',
           task: 'Выведи только строки про физическую память: сколько ее всего и сколько свободно.',
           hint: 'systeminfo | find "физическ"',
           check: all(ran('systeminfo'), outputHas(/физической памяти/), outputHas(/Доступная/), c => !c.result.lines.some(l => /Название ОС/.test(l.text)))
         },
         {
-          text: 'Две фразы сразу: `findstr /c:"Название ОС" /c:"Время загрузки"`. Время загрузки полезно знать: если компьютер не перезагружали месяц, многие проблемы лечатся перезагрузкой.',
+          text: 'find умеет искать только одно. Если нужны строки с разными фразами, берут `findstr`: каждая фраза пишется после `/c:` в кавычках, и таких фраз можно указать несколько.\n\n`команда | findstr /c:"фраза 1" /c:"фраза 2"`\n\nВремя загрузки полезно знать: если компьютер не перезагружали месяц, многие проблемы лечатся перезагрузкой.',
           task: 'Выведи название ОС и время загрузки системы одной строкой команд.',
           hint: 'systeminfo | findstr /c:"Название ОС" /c:"Время загрузки"',
           check: all(ran('findstr'), outputHas(/Название ОС/), outputHas(/Время загрузки/))
@@ -57,7 +57,7 @@ export const world6: World = {
           check: all(ran('tasklist'), outputHas(/explorer\.exe/))
         },
         {
-          text: 'У tasklist есть свои фильтры `/fi`. Фильтр по имени: `/fi "imagename eq chrome.exe"`. eq значит равно.',
+          text: 'У tasklist есть свои фильтры `/fi`. Фильтр по имени: `/fi "imagename eq notepad.exe"`. eq значит равно.',
           task: 'Покажи только процессы chrome.exe через фильтр /fi.',
           hint: 'tasklist /fi "imagename eq chrome.exe"',
           check: all(ranWith('tasklist', /\/fi/i), outputHas(/chrome\.exe/), c => !c.result.lines.some(l => /explorer/.test(l.text)))
@@ -81,7 +81,7 @@ export const world6: World = {
       id: 'w6-l3',
       title: 'Зависшая программа',
       teaches: ['taskkill /f', 'taskkill /pid', 'status eq not responding'],
-      setup: { prepare: sh => { sh.processes.push(hung('game.exe', 7340, 1_420_000)) } },
+      setup: { prepare: sh => { sh.processes.push(hung('game.exe', 7340, 1_420_000), hung('player.exe', 7412), hung('editor.exe', 7520)) } },
       steps: [
         {
           text: 'Зависшая программа не отвечает на просьбы закрыться. В tasklist их ищут фильтром `/fi "status eq not responding"`.',
@@ -108,6 +108,12 @@ export const world6: World = {
           hint: 'taskkill /pid 3368',
           check: c => !c.shell.processes.some(p => p.pid === 3368) && c.shell.processes.some(p => p.pid === 3312),
           done: 'Ты закрыл одну вкладку, а браузер продолжил работать.'
+        },
+        {
+          text: 'Зависших программ было несколько: кроме game.exe висят еще две. Писать имя каждой долго. taskkill понимает те же фильтры, что и tasklist:\n\n`taskkill /f /fi "фильтр"`\n\nВместо имени процесса подставляешь фильтр, и taskkill закроет все, что под него подходит.',
+          task: 'Закрой все оставшиеся зависшие программы одной командой.',
+          hint: 'taskkill /f /fi "status eq not responding"',
+          check: c => c.last.some(x => x.name === 'taskkill') && !c.shell.processes.some(p => p.hung) && c.shell.processes.some(p => p.pid === 3312)
         }
       ]
     },
@@ -117,7 +123,7 @@ export const world6: World = {
       teaches: ['shutdown /s', 'shutdown /r', 'shutdown /a', '/t', '/c'],
       steps: [
         {
-          text: '`shutdown /s` выключает компьютер, `/r` перезагружает. `/t` задает задержку в секундах. Например, засыпаешь под фильм: `shutdown /s /t 3600` выключит компьютер через час.\n\nВ тренажёре компьютер, конечно, не выключится.',
+          text: '`shutdown /s` выключает компьютер, `/r` перезагружает. `/t` задает задержку в секундах. Например, засыпаешь под фильм: `shutdown /s /t 1800` выключит компьютер через полчаса.\n\nВ тренажёре компьютер, конечно, не выключится.',
           task: 'Запланируй выключение через час.',
           hint: 'shutdown /s /t 3600',
           check: c => /выключение через 3600/.test(c.shell.sys.shutdown ?? '')
@@ -162,10 +168,9 @@ export const world6: World = {
           done: 'Отказ. Без прав администратора sfc не работает.'
         },
         {
-          text: 'В Windows окно администратора открывают так: Пуск, набрать cmd, правой кнопкой по Командной строке, **Запуск от имени администратора**. Заголовок окна начнется со слова Администратор.\n\nИз консоли то же делает `runas /user:Администратор cmd`: он спросит пароль. В тренажёре подойдет любой непустой.',
+          text: 'В Windows окно администратора открывают так: Пуск, набрать cmd, правой кнопкой по Командной строке, **Запуск от имени администратора**. Заголовок окна начнется со слова Администратор.\n\nИз консоли то же делает `runas /user:имя_пользователя программа`: учетная запись администратора называется Администратор, а программа нам нужна cmd. После Enter он спросит пароль: впиши его в то же поле ввода и снова нажми Enter. В тренажёре подойдет любой непустой, например 12345.',
           task: 'Открой окно администратора через runas.',
-          hint: 'runas /user:Администратор cmd, затем введи любой пароль',
-          solve: 'runas /user:Администратор cmd\n12345',
+          hint: 'runas /user:Администратор cmd\n12345',
           check: c => c.shell.sys.admin && c.shell.title === ADMIN_TITLE
         },
         {
@@ -175,10 +180,10 @@ export const world6: World = {
           check: all(ranWith('whoami', /groups/i), outputHas(/Высокий/))
         },
         {
-          text: 'В скриптах права проверяют хитро: `net session` без прав администратора дает ошибку, а с правами работает. По коду возврата скрипт понимает, в каком он окне.',
-          task: 'Выполни net session.',
-          hint: 'net session',
-          check: c => c.last.some(x => x.name === 'net' && x.code === 0),
+          text: 'В скриптах права проверяют хитро: `net session` без прав администратора дает ошибку, а с правами работает. По коду возврата скрипт понимает, в каком он окне.\n\nСам вывод при этом не нужен, его прячут: `команда >nul 2>&1`. `>nul` выбрасывает обычный вывод, а `2>&1` отправляет ошибки туда же, куда обычный вывод, то есть тоже в nul. Код возврата лежит в переменной ERRORLEVEL (мир 4): 0 значит права есть.',
+          task: 'Выполни net session без вывода на экран, а потом выведи код возврата.',
+          hint: 'net session >nul 2>&1\necho %ERRORLEVEL%',
+          check: c => c.all.some(x => x.name === 'net' && x.code === 0) && c.last.some(x => x.name === 'echo') && c.result.lines.some(l => l.text.trim() === '0'),
           done: 'Работай в окне администратора только когда это нужно, и внимательно читай команды перед Enter.'
         }
       ]
@@ -210,7 +215,7 @@ export const world6: World = {
           check: c => ranWith('sfc', /scannow/i)(c) && !c.shell.sys.corrupt.length
         },
         {
-          text: '`chkdsk` проверяет диск на ошибки файловой системы. Буква диска пишется первой: `chkdsk E:`. E: в тренажёре это флешка.',
+          text: '`chkdsk` проверяет диск на ошибки файловой системы. Буква диска пишется первой: `chkdsk D:`. В тренажёре флешка это диск E:.',
           task: 'Проверь флешку E:.',
           hint: 'chkdsk E:',
           check: all(ranWith('chkdsk', /e:/i, false), outputHas(/параметром \/F/))
@@ -222,10 +227,9 @@ export const world6: World = {
           check: c => ranWith('chkdsk', /\/f/i)(c) && !c.shell.sys.badSectors
         },
         {
-          text: 'А системный диск C: занят самой Windows, поэтому `chkdsk C: /f` предложит проверку при следующей перезагрузке. На вопрос отвечают Y.',
+          text: 'А системный диск C: занят самой Windows, поэтому с ключом /f для него chkdsk предложит проверку при следующей перезагрузке. На вопрос отвечают Y: впиши его в то же поле ввода и нажми Enter.',
           task: 'Запланируй проверку диска C: и согласись.',
-          hint: 'chkdsk C: /f, затем Y',
-          solve: 'chkdsk C: /f\nY',
+          hint: 'chkdsk C: /f\nY',
           check: c => c.shell.sys.chkdskPending,
           done: 'sfc лечит файлы Windows, chkdsk лечит сам диск. Мир пройден, впереди испытание.'
         }

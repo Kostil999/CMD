@@ -513,6 +513,8 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .task__text { margin: 4px 0 0; font-weight: 600; }
 .task__done { margin: 10px 0 0; }
 .task__hint { margin: 10px 0 0; }
+.task__hint code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.task__hintnote, .mini__hintnote { display: block; margin: 6px 0 4px; font-size: .8rem; opacity: .75; }
 .task .link { margin-top: 10px; }
 
 .counter { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .9rem; color: var(--t-panel-dim); padding: 10px 0; border-top: 1px solid var(--t-line); border-bottom: 1px solid var(--t-line); }

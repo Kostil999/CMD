@@ -33,7 +33,7 @@ export const world7: World = {
       setup: asAdmin(),
       steps: [
         {
-          text: 'Весь этот мир идет в окне администратора: видно по заголовку. Здесь команды меняют саму систему, поэтому читай каждую строку перед Enter.\n\n**Службы** это программы, которые работают в фоне без окна: печать, обновления, поиск, DNS. `sc query` показывает запущенные службы.',
+          text: 'Весь этот мир идет в окне администратора: видно по заголовку. Здесь команды меняют саму систему, поэтому читай каждую строку перед Enter.\n\n**Службы** это программы, которые работают в фоне без окна: печать, обновления, поиск, DNS. `sc query` показывает запущенные службы, а `sc query имя` одну службу и ее состояние (RUNNING работает, STOPPED остановлена). Служба печати называется Spooler.',
           task: 'Посмотри состояние службы печати Spooler.',
           hint: 'sc query Spooler',
           check: all(ranWith('sc', /query\s+spooler/i), outputHas(/RUNNING/))
@@ -57,9 +57,9 @@ export const world7: World = {
           check: c => ran('net')(c) && svc('Spooler')(c)?.state === 'RUNNING'
         },
         {
-          text: 'Чтобы служба больше не запускалась, ее отключают: `sc config имя start= disabled`. Внимание: после `start=` обязателен пробел, это причуда sc.',
+          text: 'Чтобы служба больше не запускалась, ее отключают: `sc config имя start= disabled`. Внимание: после `start=` обязателен пробел, это причуда sc.\n\nРаботающую службу сначала останавливают (`sc stop имя`), потом меняют тип запуска. Это две отдельные команды, по очереди.',
           task: 'Отключи службу Windows Search (WSearch): сначала останови, потом смени тип запуска на disabled.',
-          hint: 'sc stop WSearch, затем sc config WSearch start= disabled',
+          hint: 'sc stop WSearch\nsc config WSearch start= disabled',
           check: c => svc('WSearch')(c)?.state === 'STOPPED' && svc('WSearch')(c)?.start === 'disabled',
           done: 'Отключенную службу запустить нельзя, пока не вернешь тип запуска demand или auto. Важные службы вроде DNS-клиента Windows остановить не даст.'
         }
@@ -129,9 +129,9 @@ export const world7: World = {
           check: c => { const t = c.shell.sys.tasks.find(x => x.name === 'Уборка'); return !!t && /del/i.test(t.run) && /ежедневно/.test(t.schedule) && t.time === '22:00' }
         },
         {
-          text: 'Чтобы не ждать вечера, задание запускают вручную: `schtasks /run /tn имя`. Сначала положим в TEMP мусор.',
+          text: 'Чтобы не ждать вечера, задание запускают вручную: `schtasks /run /tn имя`.\n\nСначала положим в TEMP мусор, чтобы было что убирать. Файл проще всего создать через echo: `echo x> путь\\имя_файла`. Папка TEMP подставляется переменной `%TEMP%`.',
           task: 'Создай файл %TEMP%\\мусор.tmp и запусти задание Уборка.',
-          hint: 'echo x> %TEMP%\\мусор.tmp, затем schtasks /run /tn Уборка',
+          hint: 'echo x> %TEMP%\\мусор.tmp\nschtasks /run /tn Уборка',
           check: c => ranWith('schtasks', /\/run/i)(c) && missing(`${HOME}\\AppData\\Local\\Temp\\мусор.tmp`)(c)
         },
         {
@@ -146,11 +146,11 @@ export const world7: World = {
     {
       id: 'w7-l4',
       title: 'Брандмауэр и Wi-Fi',
-      teaches: ['netsh advfirewall', 'netsh wlan', 'netsh interface'],
+      teaches: ['netsh advfirewall', 'netsh wlan'],
       setup: asAdmin(),
       steps: [
         {
-          text: '`netsh` настраивает сеть. Начнем с Wi-Fi: Windows помнит пароли всех сетей, к которым ты подключался.',
+          text: '`netsh` настраивает сеть. Начнем с Wi-Fi: Windows помнит пароли всех сетей, к которым ты подключался. Список этих сетей (профилей) показывает `netsh wlan show profiles`.',
           task: 'Выведи сохраненные профили Wi-Fi.',
           hint: 'netsh wlan show profiles',
           check: all(ran('netsh'), outputHas(/Kafe_Free/))
@@ -162,10 +162,16 @@ export const world7: World = {
           check: outputHas(/Содержимое ключа\s+:\s+7431/)
         },
         {
-          text: '**Брандмауэр** решает, какие подключения пускать в компьютер. Проверим, включен ли он.',
+          text: '**Брандмауэр** решает, какие подключения пускать в компьютер. У него три профиля: для домашней сети, для рабочей и для общественной. Состояние всех сразу показывает `netsh advfirewall show allprofiles state`: ВКЛЮЧИТЬ значит включен.',
           task: 'Покажи состояние брандмауэра во всех профилях.',
           hint: 'netsh advfirewall show allprofiles state',
           check: all(ran('netsh'), outputHas(/ВКЛЮЧИТЬ/))
+        },
+        {
+          text: 'Если брандмауэр кто-то выключил, его включают сразу во всех профилях: `netsh advfirewall set allprofiles state on` (off выключает). Слово show в команде смотрит, а set меняет.',
+          task: 'Включи брандмауэр во всех профилях. Даже если он уже включен, команда ничего не сломает.',
+          hint: 'netsh advfirewall set allprofiles state on',
+          check: ranWith('netsh', /set\s+allprofiles\s+state\s+on/i, true)
         },
         {
           text: 'Чтобы друзья подключились к твоему игровому серверу, нужно открыть порт, а не выключать брандмауэр целиком:\n\n`netsh advfirewall firewall add rule name="Имя" dir=in action=allow protocol=TCP localport=порт`\n\ndir=in входящие, action=allow разрешить.',
@@ -201,7 +207,7 @@ export const world7: World = {
           check: c => (c.shell.sys.acl[`${DOC}\\дневник.txt`.toLowerCase()] ?? []).some(e => /Гость:\(DENY\)\(R\)/.test(e))
         },
         {
-          text: 'Чтобы файл видел только ты, отключают наследование `/inheritance:r` (унаследованные права исчезнут) и сразу выдают себе полный доступ. Порядок важен: без своего права можно запереть файл и от себя.',
+          text: 'Чтобы файл видел только ты, отключают наследование `/inheritance:r` (унаследованные права исчезнут) и сразу выдают себе полный доступ. Обе части пишут в одной команде, одну за другой:\n\n`icacls файл /inheritance:r /grant пользователь:(права)`\n\nПорядок важен: без своего права можно запереть файл и от себя. С папкой все точно так же, только вместо имени файла путь к папке.',
           task: 'Сделай так, чтобы на дневник.txt был только полный доступ для user: отключи наследование и выдай user:(F) одной командой.',
           hint: 'icacls дневник.txt /inheritance:r /grant user:(F)',
           check: c => {
@@ -246,7 +252,7 @@ export const world7: World = {
         {
           text: 'Запусти ту же команду еще раз и посмотри на итог: файлы попадут в столбец Пропущено. Robocopy копирует только то, что изменилось, поэтому повторные копии быстрые.\n\nКод выхода у robocopy особенный: 0 нечего копировать, 1 что-то скопировано. Ошибка начинается с 8.',
           task: 'Повтори копирование и выведи %ERRORLEVEL%.',
-          hint: 'robocopy Проект E:\\Проект /e, затем echo %ERRORLEVEL%',
+          hint: 'robocopy Проект E:\\Проект /e\necho %ERRORLEVEL%',
           check: all(ran('echo'), outputHas(/^0$/))
         },
         {
@@ -258,7 +264,7 @@ export const world7: World = {
         {
           text: '`/mir` делает **зеркало**: назначение становится точной копией источника, а лишнее в нем удаляется. Это удобно для бэкапа и опасно при ошибке в путях. Поэтому сначала запускают с `/l`: robocopy только покажет, что сделал бы.',
           task: 'Удали Проект\\main.txt и посмотри с /l, что сделает зеркалирование в E:\\Проект.',
-          hint: 'del Проект\\main.txt, затем robocopy Проект E:\\Проект /mir /l',
+          hint: 'del Проект\\main.txt\nrobocopy Проект E:\\Проект /mir /l',
           check: all(ranWith('robocopy', /\/l/i, false), outputHas(/\*EXTRA/), isFile('E:\\Проект\\main.txt'))
         },
         {
@@ -277,13 +283,13 @@ export const world7: World = {
       setup: asAdmin(),
       steps: [
         {
-          text: '`diskpart` управляет дисками и разделами. Он работает в своем режиме: после запуска приглашение меняется на `DISKPART>`, и ты пишешь его команды, пока не наберешь `exit`.\n\nСамое главное в diskpart: **сначала посмотри, потом выбери, потом действуй**.',
+          text: '`diskpart` управляет дисками и разделами. Он работает в своем режиме: после запуска приглашение меняется на `DISKPART>`, и ты пишешь его команды, пока не наберешь `exit`.\n\nСамое главное в diskpart: **сначала посмотри, потом выбери, потом действуй**.\n\nСмотрят командой `list disk`: она выводит все диски с номерами и размерами. Набери сначала `diskpart`, а когда приглашение сменится на DISKPART>, набери `list disk`.',
           task: 'Запусти diskpart и выведи список дисков.',
-          hint: 'diskpart, затем list disk',
+          hint: 'diskpart\nlist disk',
           check: answered(/^list\s+disk$/i)
         },
         {
-          text: 'Диск 0 это системный, на нем Windows. Диск 1 размером 14 ГБ это флешка. Номер проверяют по размеру, иначе можно стереть не тот диск.',
+          text: 'Диск 0 это системный, на нем Windows. Диск 1 размером 14 ГБ это флешка. Номер проверяют по размеру, иначе можно стереть не тот диск.\n\nВыбирают диск командой `select disk номер`. Все следующие команды diskpart будут относиться к выбранному диску.',
           task: 'Выбери флешку.',
           hint: 'select disk 1',
           check: answered(/^sel(ect)?\s+disk\s+1$/i)
@@ -295,15 +301,15 @@ export const world7: World = {
           check: c => !!c.shell.sys.disks.find(d => d.n === 1)?.clean
         },
         {
-          text: 'Теперь создаем раздел и форматируем его. `quick` значит быстрое форматирование, `label` метка тома.',
+          text: 'Теперь две команды по очереди. Сначала раздел на весь диск: `create partition primary`. Потом форматирование: `format fs=система label=метка quick`.\n\n`fs` это файловая система: ntfs для дисков и больших файлов, fat32 для флешек, которые должны читаться везде, даже в старых телевизорах. `label` метка тома, `quick` быстрое форматирование.',
           task: 'Создай основной раздел и отформатируй его в NTFS с меткой USB.',
-          hint: 'create partition primary, затем format fs=ntfs label=USB quick',
+          hint: 'create partition primary\nformat fs=ntfs label=USB quick',
           check: c => c.shell.sys.volumes.some(v => v.disk === 1 && v.fs === 'NTFS' && v.label === 'USB')
         },
         {
-          text: 'Осталось дать тому букву, иначе его не будет видно в Проводнике, и выйти из diskpart.',
+          text: 'Осталось дать тому букву, иначе его не будет видно в Проводнике: `assign letter=буква`. Потом выйди из diskpart командой `exit`, и приглашение снова станет обычным.',
           task: 'Назначь букву F и выйди.',
-          hint: 'assign letter=F, затем exit',
+          hint: 'assign letter=F\nexit',
           check: c => c.shell.fs.hasDrive('F') && !c.shell.pending,
           done: 'Флешка снова в строю под буквой F. Мир администратора пройден, впереди испытание.'
         }
@@ -373,9 +379,9 @@ export const world7: World = {
         const own = c.shell.sys.acl[k] ?? []
         return c.shell.sys.noInherit.includes(k) && own.length === 1 && /\\user:.*F/.test(own[0])
       },
-      hints: ['Нужны два действия в icacls: убрать наследование и выдать себе права.', 'Их можно сделать одной командой: /inheritance:r и /grant.', 'icacls Documents\\Личное /inheritance:r /grant user:(OI)(CI)F'],
+      hints: ['Нужны два действия в icacls: убрать наследование и выдать себе права.', 'Их можно сделать одной командой: /inheritance:r и /grant.', 'icacls Documents\\Личное /inheritance:r /grant user:(F)'],
       par: 1,
-      solution: 'icacls Documents\\Личное /inheritance:r /grant user:(OI)(CI)F'
+      solution: 'icacls Documents\\Личное /inheritance:r /grant user:(F)'
     },
     {
       id: 'w7-m6',
