@@ -474,7 +474,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
   gap: 16px; padding: 0 16px 16px;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
 }
-.play__term { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 10px; }
+.play__term { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 10px; position: relative; }
 
 .brief {
   background: var(--t-panel); color: var(--t-panel-fg);
@@ -729,6 +729,9 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
   .editor__keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; overflow: visible; }
   .editor__keys .qk__k { min-width: 0; padding: 0; height: 40px; font-size: .95rem; }
   .editor__keys .qk__k:first-child { grid-column: span 2; font-size: .85rem; }
+  /* in lessons: in place of the terminal, the task strip above stays visible */
+  .play__term > .editor { position: absolute; inset: 0; height: auto; z-index: 20; padding-bottom: 0; border-radius: 6px; overflow: hidden; }
+  .play__term > .editor .editor__bar { padding-top: 6px; }
 }
 
 /* ---------- map extras ---------- */

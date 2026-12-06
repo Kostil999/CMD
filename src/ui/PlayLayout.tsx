@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackBar } from './common'
 import { inline } from './Rich'
 
-/** On phones: while the terminal input has focus (keyboard open) the full lesson text
+/** On phones: while the terminal input or the notepad has focus (keyboard open) the full lesson text
  *  folds into a thin task strip, so the typed line is always visible. */
 function useTyping(root: React.RefObject<HTMLDivElement | null>): boolean {
   const [typing, setTyping] = useState(false)
@@ -10,7 +10,7 @@ function useTyping(root: React.RefObject<HTMLDivElement | null>): boolean {
     const el = root.current
     if (!el) return
     const small = () => matchMedia('(pointer: coarse)').matches || innerWidth < 820
-    const isInput = (n: EventTarget | null) => n instanceof HTMLElement && n.matches('.term__input input')
+    const isInput = (n: EventTarget | null) => n instanceof HTMLElement && n.matches('.term__input input, .editor__area')
     const onIn = (e: FocusEvent) => { if (isInput(e.target) && small()) setTyping(true) }
     const onOut = () => {
       // wait: focus may jump straight back to the input (quick keys, "Дальше")

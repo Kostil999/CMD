@@ -251,8 +251,11 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
           initial={shell.fs.isFile(editing) ? shell.fs.readFile(editing).replace(/\r\n/g, '\n') : ''}
           onClose={saveEdit}
         />,
-        // on phones the notepad is full screen; outside the terminal no theme or filter can clip it
-        matchMedia('(max-width: 899px), (pointer: coarse)').matches ? document.body : (scrollRef.current?.parentElement ?? document.body)
+        // on phones in lessons the notepad takes the terminal's place (the task strip stays above it);
+        // in the sandbox it covers the whole screen
+        matchMedia('(max-width: 899px), (pointer: coarse)').matches
+          ? (scrollRef.current?.closest('.play')?.querySelector('.play__term') ?? document.body)
+          : (scrollRef.current?.parentElement ?? document.body)
       )}
     </section>
   )
