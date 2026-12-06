@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { createPortal } from 'react-dom'
 import { complete, explainError, type Shell, type RunResult } from '../engine'
 import { Editor } from './Editor'
 import { monoRatio, SIZE_EVENT } from './sizes'
@@ -244,12 +245,14 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
           />
         </label>
       </div>
-      {editing && (
+      {editing && createPortal(
         <Editor
           path={editing}
           initial={shell.fs.isFile(editing) ? shell.fs.readFile(editing).replace(/\r\n/g, '\n') : ''}
           onClose={saveEdit}
-        />
+        />,
+        // on phones the notepad is full screen; outside the terminal no theme or filter can clip it
+        matchMedia('(max-width: 899px), (pointer: coarse)').matches ? document.body : (scrollRef.current?.parentElement ?? document.body)
       )}
     </section>
   )

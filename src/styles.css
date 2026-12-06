@@ -615,9 +615,6 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
   .qk { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; overflow: visible; }
   .qk__k { min-width: 0; height: 38px; padding: 0; font-size: .95rem; }
   .qk__k--wide { min-width: 0; grid-column: span 1; font-size: .8rem; }
-  .editor__keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow: visible; }
-  .editor__keys .qk__k:first-child { grid-column: span 2; }
-  .editor__keys .qk__k { font-size: .8rem; height: 34px; }
 }
 
 /* ---------- win dialog ---------- */
@@ -719,7 +716,20 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
   tab-size: 2;
 }
 .editor__keys { display: flex; gap: 6px; padding: 6px; overflow-x: auto; background: #f0f0f0; border-top: 1px solid #d0d0d0; scrollbar-width: none; }
-.editor__keys .qk__k { background: #fff; color: #111; border-color: #c8c8c8; border-radius: 6px; font-size: .9rem; height: 38px; }
+.editor__keys .qk__k { flex: none; min-width: 44px; padding: 0 10px; background: #fff; color: #111; border: 1px solid #c8c8c8; border-radius: 6px; font-size: .9rem; height: 38px; box-shadow: none; }
+/* Phones: the notepad covers the whole visible screen above the keyboard */
+@media (max-width: 899px), (pointer: coarse) {
+  .editor {
+    position: fixed; inset: auto; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vh, 100dvh); z-index: 60;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .editor__bar { padding-top: max(8px, env(safe-area-inset-top)); }
+  .editor__btn { padding: 8px 14px; font-size: .95rem; }
+  .editor__area { font-size: 16px; }
+  .editor__keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; overflow: visible; }
+  .editor__keys .qk__k { min-width: 0; padding: 0; height: 40px; font-size: .95rem; }
+  .editor__keys .qk__k:first-child { grid-column: span 2; font-size: .85rem; }
+}
 
 /* ---------- map extras ---------- */
 
