@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { WORLDS, stories, DRILLS, CARDS } from '../content'
+import { WORLDS, TRAIN_SETS, DRILLS, CARDS } from '../content'
 import { ALL_COMMANDS } from '../engine'
 import { shellFor, Tracker } from './index'
 
 /** Every mission must be solvable by its own sample solution. */
 describe('missions are solvable', () => {
-  for (const w of [...WORLDS, stories]) {
+  for (const w of [...WORLDS, ...TRAIN_SETS]) {
     for (const m of w.missions) {
       it(`${w.id} ${m.title}`, () => {
         const sh = shellFor(m.setup)
@@ -14,7 +14,7 @@ describe('missions are solvable', () => {
         for (const line of m.solution.split('\n')) {
           const r = sh.run(line)
           ok = t.feed(sh, line, r) || ok
-          if (r.ask) ok = t.feed(sh, 'y', sh.run('y')) || ok
+          if (r.ask && /Y\/N|Y\(да\)|Yes\/No|\[Y/i.test(r.ask)) ok = t.feed(sh, 'y', sh.run('y')) || ok
         }
         expect(ok).toBe(true)
       })

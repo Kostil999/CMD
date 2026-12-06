@@ -16,7 +16,12 @@ export const RANKS = [
   { xp: 800, title: 'Опытный' },
   { xp: 1400, title: 'Мастер консоли' },
   { xp: 2200, title: 'Сисадмин' },
-  { xp: 3200, title: 'Легенда cmd' }
+  { xp: 3200, title: 'Легенда cmd' },
+  { xp: 4500, title: 'Гуру консоли' },
+  { xp: 6000, title: 'Повелитель терминала' },
+  { xp: 8000, title: 'Архитектор систем' },
+  { xp: 10500, title: 'Хранитель cmd' },
+  { xp: 14000, title: 'Абсолют' }
 ]
 
 export function rankFor(xp: number): { title: string; level: number; from: number; to: number | null } {
@@ -84,6 +89,8 @@ export interface Stats {
   speedRuns: number
   sandbox: number
   stories: number
+  marathons: number
+  hard: number
 }
 
 export interface Progress {
@@ -102,6 +109,8 @@ export interface Progress {
   dailyDone: string | null
   /** best results in speed mode */
   speedBest: number
+  /** best number of solved drills in one marathon */
+  marathonBest: number
   stats: Stats
   /** unlocked achievement ids */
   achievements: string[]
@@ -125,7 +134,8 @@ export const emptyProgress = (): Progress => ({
   lastUsed: {},
   dailyDone: null,
   speedBest: 0,
-  stats: { lines: 0, errors: 0, explained: 0, bats: 0, daily: 0, review: 0, speedRuns: 0, sandbox: 0, stories: 0 },
+  marathonBest: 0,
+  stats: { lines: 0, errors: 0, explained: 0, bats: 0, daily: 0, review: 0, speedRuns: 0, sandbox: 0, stories: 0, marathons: 0, hard: 0 },
   achievements: [],
   settings: { fontScale: 1, sound: true, reducedMotion: false, explain: true }
 })

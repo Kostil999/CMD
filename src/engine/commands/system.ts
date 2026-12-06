@@ -1,4 +1,4 @@
-import type { CommandDef } from '../shell'
+import type { CommandDef, Process } from '../shell'
 import { ShellSignal, formatDate, formatTime, parseSwitches } from '../shell'
 import { msg } from '../messages'
 import { unescapeCaret } from '../parser'
@@ -266,6 +266,20 @@ const whoami: CommandDef = {
       ctx.out(`${name.padEnd(22)} S-1-5-21-3623811015-3361044348-30300820-1001`)
       return 0
     }
+    if (ctx.args[0]?.toLowerCase() === '/groups') {
+      const adm = ctx.shell.sys.admin
+      ctx.out('')
+      ctx.out('СВЕДЕНИЯ О ГРУППАХ')
+      ctx.out('------------------')
+      ctx.out('')
+      ctx.out('Группа                                     Тип           Атрибуты')
+      ctx.out('========================================== ============= ========================================')
+      ctx.out('Все                                        Хорошо известная группа Обязательная группа, Включены по умолчанию')
+      ctx.out(`BUILTIN\\Администраторы                     Псевдоним     ${adm ? 'Обязательная группа, Включены по умолчанию, Владелец группы' : 'Группа используется только для запрета'}`)
+      ctx.out('BUILTIN\\Пользователи                       Псевдоним     Обязательная группа, Включены по умолчанию')
+      ctx.out(`Обязательная метка\\${adm ? 'Высокий' : 'Средний'} обязательный уровень Метка`)
+      return 0
+    }
     ctx.out(name)
     return 0
   }
@@ -278,6 +292,23 @@ const hostname: CommandDef = {
   run(ctx) { ctx.out(ctx.shell.computer); return 0 }
 }
 
+/** TASKLIST/TASKKILL /FI filters. null when the filter is not understood. */
+export function filterProcs(list: Process[], f: string): Process[] | null {
+  const m = /^imagename\s+eq\s+(.+)$/i.exec(f)
+  const mem = /^memusage\s+(gt|lt|ge|le)\s+(\d+)$/i.exec(f)
+  const pidF = /^pid\s+eq\s+(\d+)$/i.exec(f)
+  const st = /^status\s+eq\s+(.+)$/i.exec(f)
+  if (m) { const re = new RegExp('^' + m[1].trim().replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i'); return list.filter(p => re.test(p.name)) }
+  if (mem) {
+    const n = +mem[2]
+    const op = mem[1].toLowerCase()
+    return list.filter(p => op === 'gt' ? p.memKb > n : op === 'lt' ? p.memKb < n : op === 'ge' ? p.memKb >= n : p.memKb <= n)
+  }
+  if (pidF) return list.filter(p => p.pid === +pidF[1])
+  if (st) return list.filter(p => (p.hung ? 'not responding' : 'running') === st[1].trim().toLowerCase())
+  return null
+}
+
 const tasklist: CommandDef = {
   names: ['tasklist'],
   summary: 'Список запущенных процессов.',
@@ -287,6 +318,9 @@ const tasklist: CommandDef = {
     'TASKLIST [/FI фильтр]',
     '',
     '  /FI "IMAGENAME eq notepad.exe"   только процессы с таким именем.',
+    '  /FI "MEMUSAGE gt 100000"         больше 100 000 КБ памяти (gt больше, lt меньше).',
+    '  /FI "STATUS eq not responding"   зависшие программы.',
+    '  /FI "PID eq 4120"                процесс с таким номером.',
     '',
     'Удобно вместе с FIND: tasklist | find "chrome"'
   ].join('\n'),
@@ -294,8 +328,10 @@ const tasklist: CommandDef = {
     let list = ctx.shell.processes
     const fi = ctx.args.findIndex(a => a.toLowerCase() === '/fi')
     if (fi >= 0) {
-      const m = /^imagename\s+eq\s+(.+)$/i.exec(ctx.args[fi + 1] ?? '')
-      if (m) list = list.filter(p => p.name.toLowerCase() === m[1].trim().toLowerCase())
+      const f = (ctx.args[fi + 1] ?? '').trim()
+      const r = filterProcs(list, f)
+      if (!r) { ctx.err('ОШИБКА: Недопустимый аргумент или параметр - "' + f + '".'); return 1 }
+      list = r
       if (!list.length) { ctx.out('ИНФОРМАЦИЯ: Задачи, отвечающие заданным критериям, отсутствуют.'); return 0 }
     }
     ctx.out('')
@@ -314,24 +350,33 @@ const taskkill: CommandDef = {
   usage: [
     'Завершение одного или нескольких процессов.',
     '',
-    'TASKKILL [/F] { /IM имя_образа | /PID номер }',
+    'TASKKILL [/F] [/T] { /IM имя_образа | /PID номер | /FI "фильтр" }',
     '',
     '  /IM   Имя процесса, например notepad.exe.',
     '  /PID  Номер процесса из TASKLIST.',
-    '  /F    Принудительное завершение.'
+    '  /F    Принудительное завершение (для зависших программ).',
+    '  /T    Вместе со всеми дочерними процессами.',
+    '  /FI   Фильтр как у TASKLIST, например "STATUS eq not responding".'
   ].join('\n'),
   run(ctx) {
     const sh = ctx.shell
     const a = ctx.args.map(x => x.toLowerCase())
     const im = a.indexOf('/im')
     const pid = a.indexOf('/pid')
-    if (im < 0 && pid < 0) { ctx.err('ОШИБКА: Неверный синтаксис. Требуется параметр /IM или /PID.'); return 1 }
+    const fi = a.indexOf('/fi')
+    if (im < 0 && pid < 0 && fi < 0) { ctx.err('ОШИБКА: Неверный синтаксис. Требуется параметр /IM или /PID.'); return 1 }
     let victims = sh.processes
+    if (fi >= 0) {
+      const r = filterProcs(victims, (ctx.args[fi + 1] ?? '').trim())
+      if (!r) { ctx.err('ОШИБКА: Недопустимый аргумент или параметр - "' + (ctx.args[fi + 1] ?? '') + '".'); return 1 }
+      victims = r
+      if (!victims.length) { ctx.out('ИНФОРМАЦИЯ: Задачи, отвечающие заданным критериям, отсутствуют.'); return 0 }
+    }
     if (im >= 0) {
       const re = new RegExp('^' + ctx.args[im + 1]?.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i')
       victims = victims.filter(p => re.test(p.name))
       if (!victims.length) { ctx.err(msg.processNotFound(ctx.args[im + 1] ?? '')); return 128 }
-    } else {
+    } else if (pid >= 0) {
       const n = parseInt(ctx.args[pid + 1] ?? '', 10)
       victims = victims.filter(p => p.pid === n)
       if (!victims.length) { ctx.err(`ОШИБКА: процесс "${ctx.args[pid + 1]}" не найден.`); return 128 }
@@ -341,7 +386,12 @@ const taskkill: CommandDef = {
         ctx.err(`ОШИБКА: не удается завершить процесс "${v.name}" с PID ${v.pid}.\nПричина: Отказано в доступе.`)
         continue
       }
+      if (v.hung && !a.includes('/f')) {
+        ctx.err(`ОШИБКА: не удается завершить процесс "${v.name}" с PID ${v.pid}.\nПричина: Процесс не отвечает. Используйте параметр /F для принудительного завершения.`)
+        continue
+      }
       sh.processes = sh.processes.filter(p => p !== v)
+      sh.sys.conns = sh.sys.conns.filter(c => c.pid !== v.pid)
       ctx.out(msg.processKilled(v.name, v.pid))
     }
     return 0

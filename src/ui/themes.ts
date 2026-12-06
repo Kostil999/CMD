@@ -13,6 +13,9 @@ export const THEMES: Record<string, ThemeMeta> = {
   win95: { id: 'win95', era: '1995, серые окна', frame: 'Сеанс MS-DOS' },
   neon: { id: 'neon', era: '2000-е, ночная сеть', frame: 'net://localhost' },
   terminal: { id: 'terminal', era: 'Сегодня, Windows Terminal', frame: 'Командная строка' },
+  blueprint: { id: 'blueprint', era: 'Чертежная доска сценариев', frame: 'script.cmd' },
+  rescue: { id: 'rescue', era: 'Среда восстановления', frame: 'X:\\Windows\\system32' },
+  server: { id: 'server', era: 'Серверная', frame: 'admin@SRV-01' },
   admin: { id: 'admin', era: 'Режим администратора', frame: 'Администратор: Командная строка' },
   sandbox: { id: 'sandbox', era: 'Песочница', frame: 'Командная строка' }
 }

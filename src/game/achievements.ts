@@ -1,5 +1,5 @@
 // Achievements: checked against progress after every change.
-import { WORLDS, stories } from '../content'
+import { WORLDS, stories, pro } from '../content'
 import { streak, worldComplete, type Progress } from './index'
 
 export interface Achievement {
@@ -23,6 +23,17 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'w2', title: 'Хозяин файлов', desc: 'Пройти мир Файлы и папки', glyph: 'md', test: done('w2') },
   { id: 'w3', title: 'Сантехник данных', desc: 'Пройти мир Поток данных', glyph: '|', test: done('w3') },
   { id: 'w4', title: 'Скриптописец', desc: 'Пройти мир Переменные и скрипты', glyph: '%', test: done('w4') },
+  { id: 'w5', title: 'Сетевик', desc: 'Пройти мир Сеть', glyph: 'ping', test: done('w5') },
+  { id: 'w6', title: 'Укротитель процессов', desc: 'Пройти мир Система и процессы', glyph: 'PID', test: done('w6') },
+  { id: 'w7', title: 'Администратор', desc: 'Пройти мир Режим администратора', glyph: '#', test: done('w7') },
+  { id: 'pro', title: 'Мастер', desc: 'Решить все Задачи мастера', glyph: 'PRO', test: p => pro.missions.every(m => (p.missions[m.id] ?? 0) > 0) },
+  { id: 'pro3', title: 'Безупречный мастер', desc: 'Собрать все звезды в Задачах мастера', glyph: 'PRO3', test: p => pro.missions.every(m => (p.missions[m.id] ?? 0) === 3) },
+  { id: 'marathon20', title: 'Марафонец', desc: 'Решить 20 задач в одном марафоне', glyph: '42', test: p => p.marathonBest >= 20 },
+  { id: 'marathon50', title: 'Железный', desc: 'Решить 50 задач в одном марафоне', glyph: 'M50', test: p => p.marathonBest >= 50 },
+  { id: 'hard10', title: 'Без страховки', desc: 'Решить 10 сложных упражнений', glyph: 'H', test: p => p.stats.hard >= 10 },
+  { id: 'deck50', title: 'Ходячий справочник', desc: 'Освоить 50 разных команд', glyph: '50', test: p => p.deck.length >= 50 },
+  { id: 'legend', title: 'Легенда', desc: 'Получить звание Легенда cmd', glyph: 'L', test: p => p.xp >= 3200 },
+  { id: 'absolute', title: 'Абсолют', desc: 'Получить высшее звание', glyph: 'A', test: p => p.xp >= 14000 },
   { id: 'bat', title: 'Первый bat-файл', desc: 'Запустить собственный скрипт', glyph: '.bat', test: p => p.stats.bats >= 1 },
   { id: 'perfect', title: 'Ни одной подсказки', desc: 'Собрать все звезды в испытании любого мира', glyph: '***', test: p => WORLDS.some(w => perfectWorld(p, w.id)) },
   { id: 'streak3', title: 'Три дня подряд', desc: 'Заниматься 3 дня без перерыва', glyph: '3', test: p => streak(p.days) >= 3 },

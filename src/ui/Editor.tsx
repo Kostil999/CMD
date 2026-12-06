@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useKeepKeyboard } from './keepKeyboard'
+
+const KEYS = ['@echo off', '%', '%%', ':', '>', '>>', '"', '(', ')', '==', '\\', '^', '|', '&', '!']
 
 /** Notepad inside the trainer: opened by "notepad file". Ctrl+S saves, Esc closes. */
 export function Editor({ path, initial, onClose }: { path: string; initial: string; onClose: (text: string | null) => void }) {
@@ -6,6 +9,7 @@ export function Editor({ path, initial, onClose }: { path: string; initial: stri
   const ref = useRef<HTMLTextAreaElement>(null)
   const name = path.split('\\').pop()
   useEffect(() => { ref.current?.focus() }, [])
+  const keys = useRef<HTMLDivElement>(null)
   const dirty = text !== initial
   const insert = (t: string) => {
     const el = ref.current
@@ -15,6 +19,7 @@ export function Editor({ path, initial, onClose }: { path: string; initial: stri
     setText(v)
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s + t.length, s + t.length) })
   }
+  useKeepKeyboard(keys, i => insert(KEYS[i]))
   return (
     <div className="editor" role="dialog" aria-modal="true" aria-label={`Блокнот: ${name}`}>
       <header className="editor__bar">
@@ -37,9 +42,9 @@ export function Editor({ path, initial, onClose }: { path: string; initial: stri
         autoCorrect="off"
         aria-label="Текст файла"
       />
-      <div className="editor__keys" role="toolbar" aria-label="Символы">
-        {['@echo off', '%', '%%', ':', '>', '>>', '"', '(', ')', '==', '\\'].map(k => (
-          <button key={k} type="button" className="qk__k" onPointerDown={e => e.preventDefault()} onClick={() => insert(k)}>{k}</button>
+      <div className="editor__keys" role="toolbar" aria-label="Символы" ref={keys}>
+        {KEYS.map((k, i) => (
+          <button key={k} type="button" className="qk__k" data-key={i} tabIndex={-1}>{k}</button>
         ))}
       </div>
     </div>

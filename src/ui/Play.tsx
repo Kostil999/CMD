@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { RunResult } from '../engine'
-import { WORLDS, stories } from '../content'
+import { WORLDS, TRAIN_SETS } from '../content'
 import { shellFor, Tracker, XP, starsFor, worldLessonsDone, lessonUnlocked, worldUnlocked, worldComplete, recordRun } from '../game'
 import { Terminal, type TerminalApi } from './Terminal'
 import { QuickKeys } from './QuickKeys'
@@ -155,7 +155,7 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
 
   if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
   const { world, mission, index } = found
-  const isStory = world === stories
+  const isStory = TRAIN_SETS.includes(world)
   const backTo = isStory ? '#/train' : `#/w/${world.id}`
   const wIndex = WORLDS.indexOf(world)
   const need = isStory ? WORLDS.find(w => w.id === mission.requires) : null

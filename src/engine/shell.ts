@@ -1,6 +1,7 @@
 import { VirtualFS, FsError, join, type FsSnapshot } from './vfs'
 import { parseLine, expandVars, ParseError, type SimpleCommand } from './parser'
 import { msg } from './messages'
+import { defaultSysState, type SysState } from './sysstate'
 
 export type LineKind = 'out' | 'err' | 'echo'
 
@@ -72,6 +73,8 @@ export interface Process {
   name: string
   memKb: number
   session: 'Console' | 'Services'
+  /** Program is frozen: TASKKILL needs /F */
+  hung?: boolean
 }
 
 export interface ShellSnapshot {
@@ -123,6 +126,8 @@ export class Shell {
   editRequest: string | null = null
   /** Simulated network: ipconfig /release turns it off, /renew back on. */
   netUp = true
+  /** Rights, registry, services, tasks, firewall, disks (see sysstate.ts) */
+  sys: SysState = defaultSysState()
   private registry = new Map<string, CommandDef>()
   private list: CommandDef[] = []
 
@@ -216,6 +221,8 @@ export class Shell {
     })
     sh.env = { ...this.env }
     sh.netUp = this.netUp
+    sh.sys = structuredClone(this.sys)
+    sh.title = this.title
     return sh
   }
 

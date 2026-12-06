@@ -7,6 +7,10 @@ export const REVIEW_XP = 15
 export const SPEED_XP = 5
 export const SPEED_SECONDS = 90
 export const STALE_DAYS = 3
+export const MARATHON_XP = 8
+export const MARATHON_LIVES = 3
+export const HARD_XP = 20
+export const HARD_SET = 5
 
 function hash(s: string): number {
   let h = 2166136261
@@ -16,8 +20,34 @@ function hash(s: string): number {
 
 /** Drills for commands the player has already used. Beginners get the first few. */
 export function availableDrills(p: Progress): Drill[] {
-  const known = DRILLS.filter(d => p.deck.includes(d.cmd))
+  const known = DRILLS.filter(d => !d.hard && p.deck.includes(d.cmd))
   return known.length >= 3 ? known : DRILLS.slice(0, 4)
+}
+
+/** Hard drills whose main command the player already knows. */
+export function hardDrills(p: Progress): Drill[] {
+  return DRILLS.filter(d => d.hard && p.deck.includes(d.cmd))
+}
+
+function shuffle<T>(list: T[], seed: number): T[] {
+  const out = [...list]
+  let s = seed >>> 0
+  for (let i = out.length - 1; i > 0; i--) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
+    const j = s % (i + 1)
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/** Marathon: every known drill once, hard ones included, in random order. */
+export function marathonQueue(p: Progress, seed = Date.now()): Drill[] {
+  return shuffle([...availableDrills(p), ...hardDrills(p)], seed)
+}
+
+/** A set of hard drills for one session. */
+export function hardSet(p: Progress, seed = Date.now()): Drill[] {
+  return shuffle(hardDrills(p), seed).slice(0, HARD_SET)
 }
 
 export function dailyDrill(p: Progress, today = dayKey(new Date())): Drill {
@@ -57,12 +87,5 @@ export function reviewSet(p: Progress, today = dayKey(new Date())): { drills: Dr
 
 /** Shuffled drills for a speed run. */
 export function speedQueue(p: Progress, seed = Date.now()): Drill[] {
-  const list = [...availableDrills(p)]
-  let s = seed >>> 0
-  for (let i = list.length - 1; i > 0; i--) {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0
-    const j = s % (i + 1)
-    ;[list[i], list[j]] = [list[j], list[i]]
-  }
-  return list
+  return shuffle(availableDrills(p), seed)
 }

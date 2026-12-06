@@ -1,5 +1,5 @@
-import { WORLDS, stories } from '../content'
-import { dailyDrill, dayKey, reviewSet, worldComplete, DAILY_XP, SPEED_SECONDS } from '../game'
+import { WORLDS, TRAIN_SETS } from '../content'
+import { dailyDrill, dayKey, reviewSet, worldComplete, hardDrills, availableDrills, DAILY_XP, SPEED_SECONDS, MARATHON_LIVES, HARD_XP, HARD_SET } from '../game'
 import { BottomNav, Stars, type ScreenProps } from './common'
 
 export function Train({ progress }: ScreenProps) {
@@ -7,6 +7,8 @@ export function Train({ progress }: ScreenProps) {
   const daily = dailyDrill(progress, today)
   const dailyDone = progress.dailyDone === today
   const review = reviewSet(progress, today)
+  const hardCount = hardDrills(progress).length
+  const marathonLen = availableDrills(progress).length + hardCount
   return (
     <div className="page page--train">
       <header className="trhead">
@@ -30,13 +32,34 @@ export function Train({ progress }: ScreenProps) {
           <span className="tcard__title">Сколько задач успеешь за {SPEED_SECONDS} секунд?</span>
           <span className="tcard__foot">Рекорд: {progress.speedBest}</span>
         </a>
+        <a href="#/drill/marathon" className="tcard tcard--marathon">
+          <span className="tcard__kicker">Марафон</span>
+          <span className="tcard__title">Все известные задачи подряд, {MARATHON_LIVES} жизни на всю дистанцию</span>
+          <span className="tcard__foot">Задач в забеге: {marathonLen}. Рекорд: {progress.marathonBest}</span>
+        </a>
+        {hardCount > 0
+          ? (
+            <a href="#/drill/hard" className="tcard tcard--hard">
+              <span className="tcard__kicker">Без страховки</span>
+              <span className="tcard__title">Сложные упражнения: несколько команд, конвейеры, циклы, подстроки</span>
+              <span className="tcard__foot">{Math.min(HARD_SET, hardCount)} задач, +{HARD_XP} XP за каждую. Открыто {hardCount}</span>
+            </a>
+          )
+          : (
+            <div className="tcard tcard--hard tcard--done">
+              <span className="tcard__kicker">Без страховки</span>
+              <span className="tcard__title">Сложные упражнения</span>
+              <span className="tcard__foot">Откроются, когда освоишь циклы, robocopy и сетевые команды</span>
+            </div>
+          )}
       </div>
 
-      <section className={`stories theme-${stories.theme}`}>
-        <h2 className="stories__title">{stories.title}</h2>
-        <p className="stories__tag">{stories.tagline}</p>
+      {TRAIN_SETS.map(set => (
+      <section key={set.id} className={`stories theme-${set.theme}`}>
+        <h2 className="stories__title">{set.title}</h2>
+        <p className="stories__tag">{set.tagline}</p>
         <ul className="stories__list">
-          {stories.missions.map(m => {
+          {set.missions.map(m => {
             const need = WORLDS.find(w => w.id === m.requires)
             const open = !need || worldComplete(progress, need)
             const best = progress.missions[m.id] ?? 0
@@ -51,6 +74,7 @@ export function Train({ progress }: ScreenProps) {
           })}
         </ul>
       </section>
+      ))}
       <BottomNav active="train" />
     </div>
   )

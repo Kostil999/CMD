@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { WORLDS, stories } from '../content'
+import { WORLDS, TRAIN_SETS } from '../content'
 import { rankFor, newAchievements } from '../game'
 import { useProgress } from './store'
 import { MapScreen } from './MapScreen'
@@ -10,7 +10,7 @@ import { Reference } from './Reference'
 import { setSound, sfx } from './sound'
 import { presetFor, measureMonoRatio, SIZE_EVENT } from './sizes'
 import { Train } from './Train'
-import { DrillScreen } from './Drill'
+import { DrillScreen, type DrillMode } from './Drill'
 import { Cheat } from './Cheat'
 import { Profile } from './Profile'
 import { Settings } from './Settings'
@@ -23,7 +23,7 @@ export type Route =
   | { name: 'sandbox'; cmd?: string }
   | { name: 'ref'; tab?: string }
   | { name: 'train' }
-  | { name: 'drill'; mode: 'daily' | 'review' | 'speed' }
+  | { name: 'drill'; mode: DrillMode }
   | { name: 'cheat'; id: string }
   | { name: 'me' }
   | { name: 'settings' }
@@ -36,7 +36,7 @@ export function parseHash(h: string): Route {
   if (a === 'sandbox') return { name: 'sandbox', cmd: b ? decodeURIComponent(b) : undefined }
   if (a === 'ref') return { name: 'ref', tab: b }
   if (a === 'train') return { name: 'train' }
-  if (a === 'drill' && (b === 'daily' || b === 'review' || b === 'speed')) return { name: 'drill', mode: b }
+  if (a === 'drill' && (b === 'daily' || b === 'review' || b === 'speed' || b === 'marathon' || b === 'hard')) return { name: 'drill', mode: b }
   if (a === 'cheat' && b) return { name: 'cheat', id: b }
   if (a === 'me') return { name: 'me' }
   if (a === 'settings') return { name: 'settings' }
@@ -54,7 +54,7 @@ export function findLesson(id: string) {
 }
 
 export function findMission(id: string) {
-  for (const w of [...WORLDS, stories]) {
+  for (const w of [...WORLDS, ...TRAIN_SETS]) {
     const i = w.missions.findIndex(m => m.id === id)
     if (i >= 0) return { world: w, mission: w.missions[i], index: i }
   }

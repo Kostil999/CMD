@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RunResult } from '../engine'
 import type { Drill } from '../content'
-import { shellFor, Tracker, recordRun, dailyDrill, reviewSet, speedQueue, dayKey, DAILY_XP, REVIEW_XP, SPEED_XP, SPEED_SECONDS } from '../game'
+import { shellFor, Tracker, recordRun, dailyDrill, reviewSet, speedQueue, marathonQueue, hardSet, dayKey, DAILY_XP, REVIEW_XP, SPEED_XP, SPEED_SECONDS, MARATHON_XP, MARATHON_LIVES, HARD_XP } from '../game'
 import { Terminal, type TerminalApi } from './Terminal'
 import { QuickKeys } from './QuickKeys'
 import { BackBar, type ScreenProps } from './common'
@@ -11,16 +11,19 @@ import { touchDay } from './store'
 import { sfx } from './sound'
 import { go } from './App'
 
-type Mode = 'daily' | 'review' | 'speed'
+export type DrillMode = 'daily' | 'review' | 'speed' | 'marathon' | 'hard'
+type Mode = DrillMode
 
-const TITLES: Record<Mode, string> = { daily: 'Задача дня', review: 'Повторение', speed: 'На скорость' }
-const THEMES: Record<Mode, string> = { daily: 'norton', review: 'phosphor', speed: 'neon' }
+const TITLES: Record<Mode, string> = { daily: 'Задача дня', review: 'Повторение', speed: 'На скорость', marathon: 'Марафон', hard: 'Без страховки' }
+const THEMES: Record<Mode, string> = { daily: 'norton', review: 'phosphor', speed: 'neon', marathon: 'amber', hard: 'admin' }
 
 export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mode }) {
   const today = dayKey(new Date())
   const queue = useMemo<Drill[]>(() => {
     if (mode === 'daily') return [dailyDrill(progress, today)]
     if (mode === 'review') return reviewSet(progress, today).drills
+    if (mode === 'marathon') return marathonQueue(progress)
+    if (mode === 'hard') return hardSet(progress)
     return speedQueue(progress)
   }, [mode]) // the queue is fixed for the whole session
   const [index, setIndex] = useState(0)
@@ -29,6 +32,8 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
   const [finished, setFinished] = useState(false)
   const [left, setLeft] = useState(SPEED_SECONDS)
   const [started, setStarted] = useState(mode !== 'speed')
+  const [lives, setLives] = useState(MARATHON_LIVES)
+  const [gained, setGained] = useState(0)
   const [panelOpen, setPanelOpen] = useState(true)
   const drill = queue[index % queue.length]
   const [shell, setShell] = useState(() => shellFor(drill?.setup))
@@ -36,7 +41,7 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
   const tracker = useRef(new Tracker(drill?.check))
   const api = useRef<TerminalApi>(null)
   const [alreadyDaily] = useState(mode === 'daily' && progress.dailyDone === today)
-  const [prevBest] = useState(progress.speedBest)
+  const [prevBest] = useState(mode === 'marathon' ? progress.marathonBest : progress.speedBest)
 
   useEffect(() => {
     if (mode !== 'speed' || !started || finished) return
@@ -58,6 +63,9 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
 
   function finish(n: number) {
     setFinished(true)
+    if (mode === 'marathon') {
+      update(p => ({ ...touchDay(p), marathonBest: Math.max(p.marathonBest, n), stats: { ...p.stats, marathons: p.stats.marathons + 1 } }))
+    }
     if (mode === 'speed') {
       update(p => ({
         ...touchDay(p),
@@ -86,12 +94,18 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
       update(p => ({ ...touchDay(p), xp: p.xp + (showAnswer ? 0 : REVIEW_XP), stats: { ...p.stats, review: p.stats.review + 1 } }))
       if (index + 1 >= queue.length) finish(n)
       else setTimeout(() => load(index + 1), 600)
+    } else if (mode === 'marathon' || mode === 'hard') {
+      const xp = showAnswer ? 0 : mode === 'hard' ? HARD_XP : drill.hard ? MARATHON_XP * 2 : MARATHON_XP
+      setGained(g => g + xp)
+      update(p => ({ ...touchDay(p), xp: p.xp + xp, stats: { ...p.stats, hard: p.stats.hard + (drill.hard && !showAnswer ? 1 : 0) } }))
+      if (index + 1 >= queue.length) finish(n)
+      else setTimeout(() => load(index + 1), 500)
     } else {
       setTimeout(() => load(index + 1), 250)
     }
   }
 
-  if (!drill) return <div className="page"><BackBar to="#/train" title={TITLES[mode]} /><p className="empty">Пока нечего тренировать. Пройди пару уроков.</p></div>
+  if (!drill) return <div className="page"><BackBar to="#/train" title={TITLES[mode]} /><p className="empty">{mode === 'hard' ? 'Сложные упражнения открываются, когда освоишь команды из них. Пройди мир 4 и дальше.' : 'Пока нечего тренировать. Пройди пару уроков.'}</p></div>
 
   const panel = (
     <div className="drill__panel">
@@ -102,13 +116,28 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
           <span className="speed__best">рекорд: {progress.speedBest}</span>
         </div>
       )}
-      {mode === 'review' && <div className="steps">{queue.map((_, i) => <span key={i} className={i < index ? 'steps__d steps__d--done' : i === index ? 'steps__d steps__d--now' : 'steps__d'} />)}</div>}
+      {mode === 'marathon' && (
+        <div className="speed">
+          <span className="speed__time" aria-label={`Жизней: ${lives}`}>{'#'.repeat(lives)}{'.'.repeat(MARATHON_LIVES - lives)}</span>
+          <span className="speed__score">решено: <b>{solved}</b> из {queue.length}</span>
+          <span className="speed__best">рекорд: {progress.marathonBest}</span>
+        </div>
+      )}
+      {(mode === 'review' || mode === 'hard') && <div className="steps">{queue.map((_, i) => <span key={i} className={i < index ? 'steps__d steps__d--done' : i === index ? 'steps__d steps__d--now' : 'steps__d'} />)}</div>}
       <p className="drill__cmd"><code>{drill.cmd}</code></p>
       <p className="drill__task">{inline(drill.task)}</p>
       {alreadyDaily && !finished && <p className="note">Сегодняшняя задача уже решена. Можно повторить ее без опыта.</p>}
       {mode !== 'speed' && !finished && (showAnswer
         ? <pre className="hints__h hints__h--code">{drill.answer}</pre>
-        : <button type="button" className="link" onClick={() => setShowAnswer(true)}>Показать ответ{mode === 'review' ? ' (без опыта)' : ''}</button>)}
+        : <button type="button" className="link" onClick={() => {
+            setShowAnswer(true)
+            if (mode === 'marathon') {
+              const l = lives - 1
+              setLives(l)
+              if (l <= 0) finish(solved)
+            }
+          }}>{mode === 'marathon' ? 'Сдаться: показать ответ (минус жизнь)' : `Показать ответ${mode === 'review' || mode === 'hard' ? ' (без опыта)' : ''}`}</button>)}
+      {drill.hard && mode === 'marathon' && <p className="note">Сложная задача: двойной опыт.</p>}
       {mode === 'speed' && started && !finished && <button type="button" className="link" onClick={() => load(index + 1)}>Пропустить</button>}
     </div>
   )
@@ -122,9 +151,9 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
         panel={panel}
         mini={
           <MiniTask
-            label={mode === 'speed' ? `${left} с, решено ${solved}` : mode === 'review' ? `Упражнение ${index + 1} из ${queue.length}` : 'Задача дня'}
+            label={mode === 'speed' ? `${left} с, решено ${solved}` : mode === 'review' || mode === 'hard' ? `Упражнение ${index + 1} из ${queue.length}` : mode === 'marathon' ? `Жизни ${lives}, решено ${solved}` : 'Задача дня'}
             text={drill.task}
-            hint={mode === 'speed' ? undefined : drill.answer}
+            hint={mode === 'speed' || mode === 'marathon' ? undefined : drill.answer}
           />
         }
         panelOpen={panelOpen}
@@ -151,14 +180,15 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
         <div className={`win theme-${THEMES[mode]}`} role="dialog" aria-modal="true" aria-label="Итог">
           <div className="win__card">
             <p className="win__kicker">{TITLES[mode]}</p>
-            <h2 className="win__title">{mode === 'speed' ? `Решено: ${solved}` : mode === 'daily' ? 'Задача дня решена' : 'Повторение пройдено'}</h2>
+            <h2 className="win__title">{mode === 'speed' || mode === 'marathon' ? `Решено: ${solved}` : mode === 'daily' ? 'Задача дня решена' : mode === 'hard' ? 'Серия пройдена' : 'Повторение пройдено'}</h2>
             <p className="win__xp">
-              {mode === 'speed' ? `+${solved * SPEED_XP} XP` : mode === 'daily' ? (alreadyDaily ? 'Опыт за сегодня уже получен' : `+${DAILY_XP} XP`) : 'Команды освежены'}
+              {mode === 'speed' ? `+${solved * SPEED_XP} XP` : mode === 'marathon' || mode === 'hard' ? `+${gained} XP` : mode === 'daily' ? (alreadyDaily ? 'Опыт за сегодня уже получен' : `+${DAILY_XP} XP`) : 'Команды освежены'}
             </p>
-            {mode === 'speed' && solved > prevBest && <p className="win__tip">Новый рекорд! Прошлый был {prevBest}.</p>}
+            {mode === 'marathon' && <p className="win__time">{lives > 0 ? 'Все известные задачи пройдены. Учи новые команды, и марафон станет длиннее.' : 'Жизни закончились.'}</p>}
+            {(mode === 'speed' || mode === 'marathon') && solved > prevBest && <p className="win__tip">Новый рекорд! Прошлый был {prevBest}.</p>}
             <div className="win__actions">
               <button type="button" className="btn btn--ghost" onClick={() => go('#/train')}>К тренировкам</button>
-              {mode === 'speed'
+              {mode === 'speed' || mode === 'marathon' || mode === 'hard'
                 ? <button type="button" className="btn btn--go" onClick={() => location.reload()} autoFocus>Еще раз</button>
                 : <button type="button" className="btn btn--go" onClick={() => go('#/')} autoFocus>На карту</button>}
             </div>

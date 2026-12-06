@@ -148,14 +148,16 @@ function modify(value: string, mods: string, shell: Shell): string {
     d: abs.slice(0, 2),
     p: shell.fs.parentOf(abs).slice(2).replace(/\\?$/, '\\'),
     n: dot > 0 ? base.slice(0, dot) : base,
-    x: dot > 0 ? base.slice(dot) : ''
+    x: dot > 0 ? base.slice(dot) : '',
+    z: (() => { const n = shell.fs.get(abs); return n?.type === 'file' ? String(shell.fs.size(n)) : '' })()
   }
+  if (mods === 'z') return parts.z
   if (mods.includes('f')) return abs
   return [...mods].map(m => parts[m] ?? '').join('')
 }
 
 function substitute(body: string, letter: string, value: string, shell: Shell): string {
-  const re = new RegExp(`%%?~([fdpnx]*)${letter}|%%?${letter}`, 'g')
+  const re = new RegExp(`%%?~([fdpnxz]*)${letter}|%%?${letter}`, 'g')
   return body.replace(re, (whole, mods: string | undefined) => {
     if (whole.includes('~')) return modify(value, mods ?? '', shell)
     return value

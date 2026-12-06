@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import type { TerminalApi } from './Terminal'
+import { useKeepKeyboard } from './keepKeyboard'
 
-/** Keys that are awkward on a phone keyboard. Buttons keep focus in the input (preventDefault on pointerdown). */
+/** Keys that are awkward on a phone keyboard. A tap never takes focus from the input, so the keyboard stays open. */
 const KEYS: { label: React.ReactNode; title: string; act: (t: TerminalApi) => void; wide?: boolean }[] = [
   { label: 'Tab', title: 'Дописать имя', act: t => t.key('tab'), wide: true },
   { label: <svg viewBox="0 0 24 24" className="qk__ico" aria-hidden><path d="M12 19V5M6 11l6-6 6 6" /></svg>, title: 'Прошлая команда', act: t => t.key('up') },
@@ -22,17 +24,19 @@ const KEYS: { label: React.ReactNode; title: string; act: (t: TerminalApi) => vo
 ]
 
 export function QuickKeys({ api }: { api: React.RefObject<TerminalApi | null> }) {
+  const root = useRef<HTMLDivElement>(null)
+  useKeepKeyboard(root, i => { if (api.current) KEYS[i]?.act(api.current) })
   return (
-    <div className="qk" role="toolbar" aria-label="Быстрые клавиши">
-      {KEYS.map(k => (
+    <div className="qk" role="toolbar" aria-label="Быстрые клавиши" ref={root}>
+      {KEYS.map((k, i) => (
         <button
           key={k.title}
           type="button"
           className={k.wide ? 'qk__k qk__k--wide' : 'qk__k'}
           title={k.title}
           aria-label={k.title}
-          onPointerDown={e => e.preventDefault()}
-          onClick={() => api.current && k.act(api.current)}
+          data-key={i}
+          tabIndex={-1}
         >
           {k.label}
         </button>

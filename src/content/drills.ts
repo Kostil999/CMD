@@ -1,5 +1,6 @@
 // Short one-step exercises for the daily task, repetition and speed mode.
 import type { Check, Setup } from './types'
+import { PRO_DRILLS } from './drills-pro'
 import { HOME, ran, ranWith, cwdIs, isDir, isFile, missing, fileHas, outputHas, all, any, lineMatches } from './checks'
 
 export interface Drill {
@@ -10,6 +11,8 @@ export interface Drill {
   setup?: Setup
   check: Check
   answer: string
+  /** For players who finished everything: mixes several commands. */
+  hard?: boolean
 }
 
 const DL = `${HOME}\\Downloads`
@@ -18,7 +21,7 @@ const LOG = {
   'Users\\user\\Documents\\log.txt': '10:00 INFO старт\r\n10:01 ERROR диск\r\n10:02 INFO готово\r\n10:03 ERROR сеть\r\n'
 }
 
-export const DRILLS: Drill[] = [
+const BASE_DRILLS: Drill[] = [
   { id: 'd-ver', cmd: 'ver', task: 'Узнай версию Windows.', check: ran('ver'), answer: 'ver' },
   { id: 'd-dir-b', cmd: 'dir', task: 'Покажи только имена файлов из Downloads, без заголовков.', check: all(ranWith('dir', /\/b/i), outputHas(/photo_01/)), answer: 'dir /b Downloads' },
   { id: 'd-dir-a', cmd: 'dir', task: 'Покажи содержимое домашней папки вместе со скрытыми папками.', check: all(ranWith('dir', /\/a/i), outputHas(/AppData/)), answer: 'dir /a' },
@@ -60,3 +63,4 @@ export const DRILLS: Drill[] = [
   { id: 'd-whoami', cmd: 'whoami', task: 'Узнай, под каким пользователем ты работаешь.', check: all(ran('whoami'), outputHas(/\\user$/)), answer: 'whoami' }
 ]
 
+export const DRILLS: Drill[] = [...BASE_DRILLS, ...PRO_DRILLS]

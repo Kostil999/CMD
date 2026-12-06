@@ -34,7 +34,27 @@ export class ParseError extends Error {
 
 /** Expand %VAR%, %VAR:~a,b% and %VAR:x=y%. Unknown variables stay as typed (interactive cmd behaviour). */
 export function expandVars(line: string, lookup: (name: string) => string | undefined): string {
-  return line.replace(/%([^%\s][^%]*?)%/g, (whole, body: string) => {
+  // Like cmd at the prompt: an unknown %name% stays as typed and scanning resumes right after its first %,
+  // so in "for %d in (%TEMP%\*)" the %TEMP% still expands.
+  let out = ''
+  let i = 0
+  while (i < line.length) {
+    const ch = line[i]
+    const end = ch === '%' ? line.indexOf('%', i + 1) : -1
+    const body = end > i ? line.slice(i + 1, end) : ''
+    if (end > i + 1 && !/^\s/.test(body)) {
+      const r = expandOne(body, lookup)
+      if (r !== null) { out += r; i = end + 1; continue }
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
+function expandOne(body: string, lookup: (name: string) => string | undefined): string | null {
+  {
+    const whole = null
     const colon = body.indexOf(':')
     const name = colon >= 0 ? body.slice(0, colon) : body
     const value = lookup(name)
@@ -65,7 +85,7 @@ export function expandVars(line: string, lookup: (name: string) => string | unde
       return value.replace(re, () => to)
     }
     return whole
-  })
+  }
 }
 
 /** Split into chain items and pipelines, honouring quotes and ^ escapes. */
