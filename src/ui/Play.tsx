@@ -11,6 +11,7 @@ import { touchDay } from './store'
 import { themeOf } from './themes'
 import { sfx } from './sound'
 import { PlayLayout, MiniTask } from './PlayLayout'
+import { useWorldSheets } from './WorldSheets'
 
 /** Where to type the hint: a plain command goes into the terminal; several lines are entered one by one. */
 function stepHintNote(hint?: string): string | undefined {
@@ -28,6 +29,7 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
   const [session, setSession] = useState(0)
   const tracker = useRef(new Tracker(found?.lesson.steps[0]?.check))
   const api = useRef<TerminalApi>(null)
+  const sheets = useWorldSheets(found?.world, found?.lesson)
 
   if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
   const { world, lesson, index } = found
@@ -122,11 +124,12 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
   )
 
   return (
+    <>
     <PlayLayout
       theme={world.theme}
       back={`#/w/${world.id}`}
       title={`${index + 1}. ${lesson.title}`}
-      extra={<button type="button" className="ghost" onClick={restart} title="Начать урок заново">Заново</button>}
+      extra={<>{sheets.buttons}<button type="button" className="ghost ghost--sm" onClick={restart} title="Начать урок заново">Заново</button></>}
       panel={panel}
       mini={
         <MiniTask
@@ -146,6 +149,8 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
         <QuickKeys api={api} />
       </>}
     />
+    {sheets.sheet}
+    </>
   )
 }
 
@@ -160,6 +165,7 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
   const tracker = useRef(new Tracker(found?.mission.check))
   const api = useRef<TerminalApi>(null)
   const startedAt = useMemo(() => Date.now(), [session])
+  const sheets = useWorldSheets(found && !TRAIN_SETS.includes(found.world) ? found.world : undefined)
 
   if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
   const { world, mission, index } = found
@@ -228,7 +234,7 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
         theme={world.theme}
         back={backTo}
         title={isStory ? mission.title : `Испытание: ${mission.title}`}
-        extra={<button type="button" className="ghost" onClick={reset} title="Вернуть все как было">Сброс</button>}
+        extra={<>{sheets.buttons}<button type="button" className="ghost ghost--sm" onClick={reset} title="Вернуть все как было">Сброс</button></>}
         panel={panel}
         mini={
           <MiniTask
@@ -248,6 +254,7 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
           <QuickKeys api={api} />
         </>}
       />
+      {sheets.sheet}
       {result && (
         <div className={`win theme-${world.theme}`} role="dialog" aria-modal="true" aria-label="Задача решена">
           <div className="win__card">

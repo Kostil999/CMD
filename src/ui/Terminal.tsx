@@ -49,7 +49,7 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
   const [, force] = useState(0)
   const histIdx = useRef<number | null>(null)
   const tabState = useRef<{ list: string[]; idx: number } | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -63,6 +63,22 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
     if (el) el.scrollTop = el.scrollHeight
   }, [lines, ask])
 
+  // A long command wraps onto the next lines like in real cmd, so it is always fully visible
+  // and never needs sideways scrolling. The field grows with its text.
+  const grow = () => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = '0px'
+    el.style.height = `${el.scrollHeight}px`
+    const sc = scrollRef.current
+    if (sc && document.activeElement === el) {
+      // keep the line with the cursor in view
+      const bottom = el.offsetTop + el.offsetHeight
+      if (bottom > sc.scrollTop + sc.clientHeight) sc.scrollTop = bottom - sc.clientHeight + 8
+    }
+  }
+  useEffect(grow, [input, ask])
+
   // Fixed number of columns: the font is fitted so exactly --term-cols characters fill the line
   useEffect(() => {
     const el = scrollRef.current
@@ -75,6 +91,7 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
       const avail = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2
       const size = Math.max(8, Math.min(15 * scale, avail / (cols * monoRatio())))
       el.style.fontSize = `${size.toFixed(2)}px`
+      grow()
       // when the keyboard opens the screen gets shorter: keep the input line in view
       el.scrollTop = el.scrollHeight
     }
@@ -224,10 +241,12 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
         </div>
         <label className="term__input">
           <span className="term__prompt">{prompt}</span>
-          <input
+          <textarea
             ref={inputRef}
+            rows={1}
+            wrap="soft"
             value={input}
-            onChange={e => { setInput(e.target.value); tabState.current = null }}
+            onChange={e => { setInput(e.target.value.replace(/\r?\n/g, ' ')); tabState.current = null }}
             onKeyDown={e => {
               if (e.key === 'Enter') { e.preventDefault(); run(input) }
               else if (e.key === 'Tab') { e.preventDefault(); doTab() }

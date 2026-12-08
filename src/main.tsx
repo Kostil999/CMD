@@ -25,10 +25,45 @@ const updateSW = registerSW({
 const vv = window.visualViewport
 const setVh = () => {
   const root = document.documentElement.style
+  if (document.documentElement.dataset.rot) {
+    // the app is turned back to portrait: its height is the long side of the screen
+    root.setProperty('--vh', `${innerWidth}px`)
+    root.setProperty('--vv-top', '0px')
+    return
+  }
   root.setProperty('--vh', `${(vv?.height ?? innerHeight)}px`)
   root.setProperty('--vv-top', `${Math.max(0, vv?.offsetTop ?? 0)}px`)
 }
-setVh()
+
+// Portrait only on phones. The installed app is locked by the manifest; Android in fullscreen also
+// accepts screen.orientation.lock. Everywhere else (Safari, a browser tab) the page is turned back
+// by the angle the phone was turned, so the picture stays put.
+const isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600
+const angle = (): number => {
+  const a = screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 0
+  return ((a % 360) + 360) % 360
+}
+const applyRotation = () => {
+  const html = document.documentElement
+  const a = isPhone() ? angle() : 0
+  const rot = a === 90 ? 'l' : a === 270 ? 'r' : ''
+  if ((html.dataset.rot ?? '') !== rot) {
+    if (rot) html.dataset.rot = rot
+    else delete html.dataset.rot
+    // other code measures the screen size: let it know
+    requestAnimationFrame(() => dispatchEvent(new Event('resize')))
+  }
+  setVh()
+}
+const tryLock = () => {
+  const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+  o?.lock?.('portrait').catch(() => {})
+}
+applyRotation()
+tryLock()
+screen.orientation?.addEventListener?.('change', applyRotation)
+addEventListener('orientationchange', () => setTimeout(applyRotation, 50))
+addEventListener('resize', applyRotation)
 vv?.addEventListener('resize', setVh)
 vv?.addEventListener('scroll', setVh)
 addEventListener('resize', setVh)

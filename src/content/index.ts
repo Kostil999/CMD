@@ -13,6 +13,7 @@ import { pro } from './pro'
 export { stories, pro }
 export { DRILLS, type Drill } from './drills'
 export { CARDS, SYNTAX, type CommandCard } from './commands'
+export { WHY, type Why } from './why'
 
 const soon = (id: string, title: string, tagline: string, glyph: string, theme: string): World => ({
   id, title, tagline, glyph, theme, lessons: [], missions: [], soon: true

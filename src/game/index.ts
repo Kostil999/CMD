@@ -107,6 +107,8 @@ export interface Progress {
   lastUsed: Record<string, string>
   /** day of the solved daily task */
   dailyDone: string | null
+  /** daily tasks of the last days, so they are not repeated soon */
+  dailyLog: { day: string; id: string }[]
   /** best results in speed mode */
   speedBest: number
   /** best number of solved drills in one marathon */
@@ -133,6 +135,7 @@ export const emptyProgress = (): Progress => ({
   deck: [],
   lastUsed: {},
   dailyDone: null,
+  dailyLog: [],
   speedBest: 0,
   marathonBest: 0,
   stats: { lines: 0, errors: 0, explained: 0, bats: 0, daily: 0, review: 0, speedRuns: 0, sandbox: 0, stories: 0, marathons: 0, hard: 0 },
@@ -153,7 +156,8 @@ export function normalize(p: Partial<Progress>): Progress {
     lastUsed: p.lastUsed ?? {},
     achievements: p.achievements ?? [],
     deck: p.deck ?? [],
-    days: p.days ?? []
+    days: p.days ?? [],
+    dailyLog: p.dailyLog ?? []
   }
 }
 

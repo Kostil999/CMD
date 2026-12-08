@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { WORLDS, TRAIN_SETS } from '../content'
-import { rankFor, newAchievements } from '../game'
+import { rankFor, newAchievements, withDaily } from '../game'
 import { useProgress } from './store'
 import { MapScreen } from './MapScreen'
 import { WorldScreen } from './WorldScreen'
@@ -68,10 +68,13 @@ export function App() {
   const [prevRank, setPrevRank] = useState(() => rankFor(progress.xp).level)
 
   useEffect(() => {
-    const on = () => { setRoute(parseHash(location.hash)); window.scrollTo(0, 0) }
+    const on = () => { setRoute(parseHash(location.hash)); window.scrollTo(0, 0); document.getElementById('root')?.scrollTo(0, 0) }
     addEventListener('hashchange', on)
     return () => removeEventListener('hashchange', on)
   }, [])
+
+  // fix today's task once, so it stays the same all day and is not repeated soon
+  useEffect(() => { update(p => withDaily(p)) }, [route, update])
 
   useEffect(() => { setSound(progress.settings.sound) }, [progress.settings.sound])
   useEffect(() => {

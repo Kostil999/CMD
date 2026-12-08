@@ -67,3 +67,19 @@ describe('cards cover real commands', () => {
     for (const c of ALL_COMMANDS.filter(x => !x.hidden)) expect(CARDS.some(k => c.names.includes(k.name)), c.names[0]).toBe(true)
   })
 })
+
+describe('why it matters', () => {
+  it('every lesson from world 4 on explains what it is for', async () => {
+    const { WORLDS, WHY } = await import('../content')
+    for (const w of WORLDS.slice(3).filter(x => !x.soon)) {
+      for (const l of w.lessons) {
+        const y = WHY[l.id]
+        expect(y, l.id).toBeTruthy()
+        for (const t of [y.what, y.real]) {
+          expect(t.length, l.id).toBeGreaterThan(40)
+          expect(t, l.id).not.toMatch(/[\u2013\u2014\u2026\u00ab\u00bb\u00a0\u200b-\u200f\ufeff]/)
+        }
+      }
+    }
+  })
+})

@@ -10,7 +10,7 @@ function useTyping(root: React.RefObject<HTMLDivElement | null>): boolean {
     const el = root.current
     if (!el) return
     const small = () => matchMedia('(pointer: coarse)').matches || innerWidth < 820
-    const isInput = (n: EventTarget | null) => n instanceof HTMLElement && n.matches('.term__input input, .editor__area')
+    const isInput = (n: EventTarget | null) => n instanceof HTMLElement && n.matches('.term__input textarea, .editor__area')
     const onIn = (e: FocusEvent) => { if (isInput(e.target) && small()) setTyping(true) }
     const onOut = () => {
       // wait: focus may jump straight back to the input (quick keys, "Дальше")

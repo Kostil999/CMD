@@ -379,7 +379,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .theme-server .wcard__screen { background: repeating-linear-gradient(#0a0e14 0 18px, #11161d 18px 20px); }
 .theme-server .wcard__glyph { text-shadow: 0 0 8px #3fb95088; }
 
-@media (max-width: 560px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) {
   .wcard__link { grid-template-columns: 1fr; }
   .wcard__screen { min-height: 96px; flex-direction: row; justify-content: space-between; padding: 14px 20px; }
   .wcard__era { text-align: right; max-width: 50%; }
@@ -397,7 +397,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .bnav__i { display: flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; color: var(--ink-2); font-size: .92rem; }
 .bnav__i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .bnav__i--on { background: var(--ink); color: var(--hall); font-weight: 650; }
-@media (max-width: 420px) { .bnav__i span { display: none; } .bnav__i { padding: 10px 18px; } }
+@media (max-width: 420px), (pointer: coarse) and (max-height: 500px) { .bnav__i span { display: none; } .bnav__i { padding: 10px 18px; } }
 
 /* ---------- back bar ---------- */
 
@@ -561,14 +561,17 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .term__line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.45em; }
 .term__line--err { color: var(--t-err); }
 .term__line--sys { color: var(--t-dim); font-style: italic; white-space: pre-wrap; }
-.term__input { display: flex; align-items: baseline; }
+.term__input { display: flex; align-items: flex-start; }
 .term__prompt { white-space: pre-wrap; overflow-wrap: anywhere; }
 .term__input { flex-wrap: wrap; }
-.term__input input {
-  flex: 1; min-width: 4ch; background: transparent; border: 0; outline: 0; padding: 0; margin: 0;
-  color: inherit; font: inherit; text-shadow: inherit; caret-color: var(--t-accent);
+.term__input textarea {
+  flex: 1; min-width: 12ch; background: transparent; border: 0; outline: 0; padding: 0; margin: 0;
+  color: inherit; font: inherit; line-height: inherit; text-shadow: inherit; caret-color: var(--t-accent);
+  resize: none; overflow: hidden; display: block; height: 1.45em; min-height: 1.45em;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all;
+  border-radius: 0; -webkit-appearance: none; appearance: none;
 }
-.term__input input:focus-visible { outline: 0; }
+.term__input textarea:focus-visible { outline: 0; }
 
 /* era-specific terminal chrome */
 .theme-norton .term { border: 0; box-shadow: 8px 8px 0 #000; }
@@ -670,13 +673,13 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .ref__sum { color: var(--ink-2); }
 .ref__body { padding: 0 16px 16px; }
 .ref__body pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; color: var(--ink); background: #0c0c0c; padding: 14px; border-radius: 8px; }
-@media (max-width: 520px) { .ref__head { grid-template-columns: 1fr; gap: 2px; } }
+@media (max-width: 520px), (pointer: coarse) and (max-height: 500px) { .ref__head { grid-template-columns: 1fr; gap: 2px; } }
 
 /* ---------- mobile play layout ---------- */
 
-@media (max-width: 820px) {
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
   .play__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 0 10px 8px; }
-  .brief { max-height: 42vh; }
+  .brief { max-height: calc(var(--vh, 100vh) * .42); }
   .brief--folded { max-height: none; }
   .brief--folded .brief__inner { display: none; }
   .brief__fold {
@@ -833,7 +836,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 
 .page--cheat { max-width: 1000px; }
 .cheat { background: #fbfaf6; color: #15141a; border-radius: 6px; padding: 28px 30px; margin-top: 10px; overflow-wrap: anywhere; }
-@media (max-width: 520px) { .cheat { padding: 18px 16px; } .cheat__title { font-size: 1.4rem; } .cheat__glyph { font-size: 2rem; } }
+@media (max-width: 520px), (pointer: coarse) and (max-height: 500px) { .cheat { padding: 18px 16px; } .cheat__title { font-size: 1.4rem; } .cheat__glyph { font-size: 2rem; } }
 .cheat__head { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; min-width: 0; border-bottom: 3px solid #15141a; padding-bottom: 14px; margin-bottom: 18px; }
 .cheat__glyph { font-family: var(--mono); font-weight: 700; font-size: 2.6rem; background: #15141a; color: #fbfaf6; padding: 4px 14px; border-radius: 4px; }
 .cheat__title { margin: 0; font-size: 1.8rem; }
@@ -901,7 +904,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .confirm p { color: var(--ink-2); margin: 6px 0 12px; }
 
 /* five-item bottom nav */
-@media (max-width: 640px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
   .bnav { left: 10px; right: 10px; transform: none; justify-content: space-between; }
   .bnav__i { flex: 1; justify-content: center; padding: 10px 6px; }
   .bnav__i span { display: none; }
@@ -926,7 +929,7 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
   font-size: min(15px * var(--font-scale), calc((100vw - 110px) / (var(--term-cols) * .6)));
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
-@media (max-width: 560px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) {
   .sbhead__sub { display: none; }
   .sbhead { margin-bottom: 10px; align-items: center; }
   .sbhead__title { margin: 0; }
@@ -935,8 +938,8 @@ a.wcard__link:hover { transform: translateY(-3px); border-color: var(--t-accent)
 .version { margin: 14px 4px 0; font-size: .82rem; }
 
 /* while typing, the bottom navigation would sit on top of the keyboard: hide it */
-body:has(.term__input input:focus) .bnav { display: none; }
-body:has(.term__input input:focus) .page--sandbox { padding-bottom: 8px; }
+body:has(.term__input textarea:focus) .bnav { display: none; }
+body:has(.term__input textarea:focus) .page--sandbox { padding-bottom: 8px; }
 .btn__hint { font-weight: 400; opacity: .7; font-size: .85em; margin-left: 6px; }
 @media (pointer: fine) { .btn__hint { display: none; } }
 
@@ -972,3 +975,79 @@ body:has(.term__input input:focus) .page--sandbox { padding-bottom: 8px; }
 .mini__text code { font-size: .92em; padding: 0 4px; border-radius: 3px; background: color-mix(in srgb, var(--t-panel-fg) 12%, transparent); }
 .mini__hint { margin: 6px 0 0; padding: 5px 8px; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; border-left: 3px solid var(--t-accent); background: color-mix(in srgb, var(--t-panel-fg) 7%, transparent); }
 .theme-norton .mini__hint, .theme-win95 .mini__hint { border-left-color: #000080; }
+
+/* ---------- top bar buttons and world sheets (commands, why) ---------- */
+
+.backbar__extra { display: flex; gap: 6px; align-items: center; flex: none; }
+.ghost--sm { padding: 5px 11px; font-size: .82rem; white-space: nowrap; }
+@media (max-width: 420px), (pointer: coarse) and (max-height: 500px) {
+  .ghost--sm { padding: 4px 8px; font-size: .76rem; }
+  .play .backbar__title { font-size: .92rem; }
+  .backbar__extra { gap: 4px; }
+}
+
+.sheet { z-index: 70; }
+.sheet__card { text-align: left; padding: 0; display: flex; flex-direction: column; width: min(560px, 100%); overflow: hidden; }
+.sheet__bar {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; flex: none;
+  background: var(--t-chrome); color: var(--t-chrome-fg); font-size: .85rem; font-weight: 600;
+}
+.sheet__frame { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet__x { width: 30px; height: 26px; display: grid; place-items: center; background: transparent; border: 0; color: inherit; border-radius: 6px; }
+.sheet__x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.sheet__body { padding: 18px 20px 6px; overflow: auto; min-height: 0; flex: 1; }
+.sheet__title { margin: 4px 0 14px; font-size: 1.35rem; line-height: 1.2; }
+.sheet__ok { flex: none; margin: 10px 20px 18px; width: auto; }
+
+.sheet__cmds { display: grid; gap: 10px; }
+.scmd { padding: 10px 12px; border-radius: var(--t-radius); background: color-mix(in srgb, var(--t-panel-fg) 6%, transparent); border: 1px solid color-mix(in srgb, var(--t-line) 60%, transparent); }
+.scmd--now { border-color: var(--t-accent); box-shadow: 0 0 0 1px var(--t-accent) inset; }
+.scmd__name { margin: 0 0 6px; font-family: var(--mono); font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.scmd__tag { font-family: var(--ui); font-size: .7rem; text-shadow: none; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--t-accent); color: var(--t-panel); }
+.scmd__ex { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2px 12px; font-size: .86rem; padding: 3px 0; }
+.scmd__ex code { font-family: var(--mono); font-weight: 600; overflow-wrap: anywhere; }
+.scmd__ex span { color: var(--t-panel-dim); }
+.scmd__tip { margin: 6px 0 0; font-size: .8rem; font-style: italic; color: var(--t-panel-dim); }
+@media (max-width: 420px), (pointer: coarse) and (max-height: 500px) { .scmd__ex { grid-template-columns: 1fr; gap: 0; padding: 4px 0; } }
+
+.why p { margin: 0 0 12px; line-height: 1.55; }
+.why code { font-family: var(--mono); font-size: .92em; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--t-panel-fg) 10%, transparent); overflow-wrap: anywhere; }
+.why__h { margin: 14px 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--t-panel-dim); }
+.why__h:first-child { margin-top: 0; }
+.why__real { padding: 10px 12px; border-left: 3px solid var(--t-accent); background: color-mix(in srgb, var(--t-accent) 10%, transparent); border-radius: 0 var(--t-radius) var(--t-radius) 0; }
+
+/* era looks */
+.theme-norton .sheet__card, .theme-win95 .sheet__card { padding: 3px; }
+.theme-win95 .sheet__card { background: #c0c0c0; }
+.theme-win95 .sheet__body { background: #ffffe1; color: #000; margin: 3px; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
+.theme-win95 .sheet__x { width: 20px; height: 18px; border-radius: 0; background: #c0c0c0; color: #000; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080; }
+.theme-win95 .sheet__x svg { width: 11px; height: 11px; }
+.theme-win95 .scmd, .theme-win95 .why__real { border-radius: 0; background: #fff; border-color: #808080; }
+.theme-win95 .scmd--now { border-color: #000080; box-shadow: inset 0 0 0 1px #000080; }
+.theme-win95 .scmd__tag { background: #000080; color: #fff; }
+.theme-win95 .why__real { border-left-color: #000080; }
+.theme-win95 .why__h, .theme-win95 .scmd__ex span, .theme-win95 .scmd__tip { color: #404040; }
+.theme-norton .sheet__bar { justify-content: center; font-family: var(--mono); }
+.theme-norton .sheet__frame { flex: 1; text-align: center; }
+.theme-amber .sheet__card, .theme-phosphor .sheet__card { font-family: var(--mono); text-shadow: var(--t-glow); }
+.theme-amber .sheet__title, .theme-phosphor .sheet__title { letter-spacing: .04em; }
+.theme-neon .sheet__card { border: 1px solid #ff3ea5; box-shadow: 0 0 0 1px #2de2e655, 0 0 50px #ff3ea555, 0 30px 80px rgba(0,0,0,.6); }
+.theme-neon .sheet__title { text-shadow: 0 0 12px #ff3ea5aa; }
+.theme-neon .why__h { color: #2de2e6; }
+.theme-neon .why__real { border-left-color: #ff3ea5; background: #ff3ea514; }
+.theme-terminal .sheet__card { backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+.theme-admin .sheet__card { border: 2px solid #ff453a; }
+.theme-admin .sheet__bar { background: #3a0d0b; color: #ffb4ae; }
+.theme-admin .why__h { color: #ff6b61; }
+.theme-admin .why__real { border-left-color: #ff453a; background: #ff453a14; }
+
+/* ---------- portrait only on phones ----------
+   When a phone is turned sideways the app is turned back by the same angle, so it keeps its upright
+   layout (installed app on Android locks itself through the manifest and never gets here). */
+html[data-rot] body { overflow: hidden; }
+html[data-rot] #root {
+  position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; overflow: auto; overscroll-behavior: contain;
+  transform-origin: 0 0;
+}
+html[data-rot="l"] #root { transform: translateY(100vh) rotate(-90deg); }
+html[data-rot="r"] #root { transform: translateX(100vw) rotate(90deg); }
