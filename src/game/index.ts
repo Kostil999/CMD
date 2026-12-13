@@ -1,4 +1,5 @@
 // Game rules: sandboxes for lessons, scoring, progress. Pure TypeScript.
+import { t } from '../i18n'
 import { createShell, defaultFs, type Shell, type RunResult, type ExecutedCommand } from '../engine'
 import type { Setup, Check, World, Mission } from '../content'
 
@@ -27,7 +28,7 @@ export const RANKS = [
 export function rankFor(xp: number): { title: string; level: number; from: number; to: number | null } {
   let i = 0
   while (i + 1 < RANKS.length && xp >= RANKS[i + 1].xp) i++
-  return { title: RANKS[i].title, level: i + 1, from: RANKS[i].xp, to: RANKS[i + 1]?.xp ?? null }
+  return { title: t(RANKS[i].title), level: i + 1, from: RANKS[i].xp, to: RANKS[i + 1]?.xp ?? null }
 }
 
 export function shellFor(setup?: Setup): Shell {

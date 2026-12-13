@@ -5,6 +5,7 @@ import { QuickKeys } from './QuickKeys'
 import { BottomNav, type ScreenProps } from './common'
 import { loadSandbox, saveSandbox, clearSandbox } from './store'
 import { recordRun } from '../game'
+import { t } from '../i18n'
 
 function makeShell(): Shell {
   const sh = createShell()
@@ -12,7 +13,7 @@ function makeShell(): Shell {
   if (saved) {
     try { sh.fs = new VirtualFS(saved.fs); sh.restore(saved) } catch { /* corrupted save: start clean */ }
   }
-  sh.title = 'Песочница'
+  sh.title = t('Песочница')
   return sh
 }
 
@@ -38,13 +39,13 @@ export function Sandbox({ cmd, update, progress }: ScreenProps & { cmd?: string 
     <div className="page page--sandbox theme-terminal">
       <header className="sbhead">
         <div>
-          <h1 className="sbhead__title">Песочница</h1>
-          <p className="sbhead__sub">Свободная практика без заданий. Диск сохраняется между визитами, ломать можно все.</p>
+          <h1 className="sbhead__title">{t('Песочница')}</h1>
+          <p className="sbhead__sub">{t('Свободная практика без заданий. Диск сохраняется между визитами, ломать можно все.')}</p>
         </div>
-        <button type="button" className="ghost" onClick={reset}>Новый диск</button>
+        <button type="button" className="ghost" onClick={reset}>{t('Новый диск')}</button>
       </header>
       <div className="sbterm">
-        <Terminal shell={shell} onRun={onRun} explain={progress.settings.explain} title="Командная строка" autoFocus apiRef={api} sessionKey={session} />
+        <Terminal shell={shell} onRun={onRun} explain={progress.settings.explain} title={t('Командная строка')} autoFocus apiRef={api} sessionKey={session} />
         <QuickKeys api={api} />
       </div>
       <BottomNav active="sandbox" />

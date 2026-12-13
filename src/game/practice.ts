@@ -1,6 +1,7 @@
 // Daily task, spaced repetition and speed mode: which drills to offer.
 import { DRILLS, WORLDS, CARDS, type Drill, type Lesson } from '../content'
 import { dayKey, lessonDone, type Progress } from './index'
+import { source } from '../i18n'
 
 export const DAILY_XP = 50
 export const REVIEW_XP = 15
@@ -53,7 +54,7 @@ export function answerSymbols(answer: string): string[] {
 
 function lessonCorpus(l: Lesson): string[] {
   const parts = [l.teaches.join('\n')]
-  for (const st of l.steps) parts.push(st.text, st.task ?? '', st.hint ?? '', st.solve ?? '')
+  for (const x of l.steps) { const st = source(x); parts.push(st.text, st.task ?? '', st.hint ?? '', st.solve ?? '') }
   return parts.join('\n').toLowerCase().split(/\n/)
 }
 
@@ -87,7 +88,7 @@ function coverLesson(d: Drill): { world: number; lesson: number } | null {
   const firstTeaching = (match: (t: string) => boolean) => flat.findIndex(x => x.l.teaches.some(t => match(t.toLowerCase())))
   const head = (t: string) => t.split(/\s+/)[0]
   let idx = textIdx
-  const words = new Set((d.answer.replace(/[?=]\S*/g, '') + ' ' + d.task).toLowerCase().split(/[^a-zа-я0-9]+/).filter(Boolean))
+  const words = new Set((d.answer.replace(/[?=]\S*/g, '') + ' ' + source(d).task).toLowerCase().split(/[^a-zа-я0-9]+/).filter(Boolean))
   const req = [
     firstTeaching(t => head(t) === d.cmd),
     // plain words a lesson is about (hosts, nul, errorlevel) mentioned in the answer or the task

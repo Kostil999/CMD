@@ -10,11 +10,12 @@ import { inline } from './Rich'
 import { touchDay } from './store'
 import { sfx } from './sound'
 import { go } from './App'
+import { t } from '../i18n'
 
 export type DrillMode = 'daily' | 'review' | 'speed' | 'marathon' | 'hard'
 type Mode = DrillMode
 
-const TITLES: Record<Mode, string> = { daily: 'Задача дня', review: 'Повторение', speed: 'На скорость', marathon: 'Марафон', hard: 'Без страховки' }
+const TITLES: Record<Mode, string> = { daily: t('Задача дня'), review: t('Повторение'), speed: t('На скорость'), marathon: t('Марафон'), hard: t('Без страховки') }
 const THEMES: Record<Mode, string> = { daily: 'norton', review: 'phosphor', speed: 'neon', marathon: 'amber', hard: 'admin' }
 
 export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mode }) {
@@ -105,28 +106,28 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
     }
   }
 
-  if (!drill) return <div className="page"><BackBar to="#/train" title={TITLES[mode]} /><p className="empty">{mode === 'hard' ? 'Сложные упражнения открываются, когда освоишь команды из них. Пройди мир 4 и дальше.' : 'Пока нечего тренировать. Пройди пару уроков.'}</p></div>
+  if (!drill) return <div className="page"><BackBar to="#/train" title={TITLES[mode]} /><p className="empty">{mode === 'hard' ? t('Сложные упражнения открываются, когда освоишь команды из них. Пройди мир 4 и дальше.') : t('Пока нечего тренировать. Пройди пару уроков.')}</p></div>
 
   const panel = (
     <div className="drill__panel">
       {mode === 'speed' && (
         <div className="speed">
           <span className={left <= 10 ? 'speed__time speed__time--hot' : 'speed__time'}>{left}</span>
-          <span className="speed__score">решено: <b>{solved}</b></span>
-          <span className="speed__best">рекорд: {progress.speedBest}</span>
+          <span className="speed__score">{t('решено:')} <b>{solved}</b></span>
+          <span className="speed__best">{t('рекорд: {0}', progress.speedBest)}</span>
         </div>
       )}
       {mode === 'marathon' && (
         <div className="speed">
-          <span className="speed__time" aria-label={`Жизней: ${lives}`}>{'#'.repeat(lives)}{'.'.repeat(MARATHON_LIVES - lives)}</span>
-          <span className="speed__score">решено: <b>{solved}</b> из {queue.length}</span>
-          <span className="speed__best">рекорд: {progress.marathonBest}</span>
+          <span className="speed__time" aria-label={t('Жизней: {0}', lives)}>{'#'.repeat(lives)}{'.'.repeat(MARATHON_LIVES - lives)}</span>
+          <span className="speed__score">{t('решено:')} <b>{solved}</b> {t('из {0}', queue.length)}</span>
+          <span className="speed__best">{t('рекорд: {0}', progress.marathonBest)}</span>
         </div>
       )}
       {(mode === 'review' || mode === 'hard') && <div className="steps">{queue.map((_, i) => <span key={i} className={i < index ? 'steps__d steps__d--done' : i === index ? 'steps__d steps__d--now' : 'steps__d'} />)}</div>}
       <p className="drill__cmd"><code>{drill.cmd}</code></p>
       <p className="drill__task">{inline(drill.task)}</p>
-      {alreadyDaily && !finished && <p className="note">Сегодняшняя задача уже решена. Можно повторить ее без опыта.</p>}
+      {alreadyDaily && !finished && <p className="note">{t('Сегодняшняя задача уже решена. Можно повторить ее без опыта.')}</p>}
       {mode !== 'speed' && !finished && (showAnswer
         ? <pre className="hints__h hints__h--code">{drill.answer}</pre>
         : <button type="button" className="link" onClick={() => {
@@ -136,9 +137,9 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
               setLives(l)
               if (l <= 0) finish(solved)
             }
-          }}>{mode === 'marathon' ? 'Сдаться: показать ответ (минус жизнь)' : `Показать ответ${mode === 'review' || mode === 'hard' ? ' (без опыта)' : ''}`}</button>)}
-      {drill.hard && mode === 'marathon' && <p className="note">Сложная задача: двойной опыт.</p>}
-      {mode === 'speed' && started && !finished && <button type="button" className="link" onClick={() => load(index + 1)}>Пропустить</button>}
+          }}>{mode === 'marathon' ? t('Сдаться: показать ответ (минус жизнь)') : t('Показать ответ{0}', mode === 'review' || mode === 'hard' ? t(' (без опыта)') : '')}</button>)}
+      {drill.hard && mode === 'marathon' && <p className="note">{t('Сложная задача: двойной опыт.')}</p>}
+      {mode === 'speed' && started && !finished && <button type="button" className="link" onClick={() => load(index + 1)}>{t('Пропустить')}</button>}
     </div>
   )
 
@@ -151,7 +152,7 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
         panel={panel}
         mini={
           <MiniTask
-            label={mode === 'speed' ? `${left} с, решено ${solved}` : mode === 'review' || mode === 'hard' ? `Упражнение ${index + 1} из ${queue.length}` : mode === 'marathon' ? `Жизни ${lives}, решено ${solved}` : 'Задача дня'}
+            label={mode === 'speed' ? t('{0} с, решено {1}', left, solved) : mode === 'review' || mode === 'hard' ? t('Упражнение {0} из {1}', index + 1, queue.length) : mode === 'marathon' ? t('Жизни {0}, решено {1}', lives, solved) : t('Задача дня')}
             text={drill.task}
             hint={mode === 'speed' || mode === 'marathon' ? undefined : drill.answer}
           />
@@ -164,33 +165,33 @@ export function DrillScreen({ mode, progress, update }: ScreenProps & { mode: Mo
         </>}
       />
       {mode === 'speed' && !started && (
-        <div className={`win theme-${THEMES[mode]}`} role="dialog" aria-modal="true" aria-label="Старт">
+        <div className={`win theme-${THEMES[mode]}`} role="dialog" aria-modal="true" aria-label={t('Старт')}>
           <div className="win__card">
-            <p className="win__kicker">На скорость</p>
-            <h2 className="win__title">{SPEED_SECONDS} секунд</h2>
-            <p className="win__time">Решай короткие задачи одну за другой. Каждая решенная дает {SPEED_XP} XP. Задачу можно пропустить.</p>
+            <p className="win__kicker">{t('На скорость')}</p>
+            <h2 className="win__title">{t('{0} секунд', SPEED_SECONDS)}</h2>
+            <p className="win__time">{t('Решай короткие задачи одну за другой. Каждая решенная дает {0} XP. Задачу можно пропустить.', SPEED_XP)}</p>
             <div className="win__actions">
-              <button type="button" className="btn btn--ghost" onClick={() => go('#/train')}>Назад</button>
-              <button type="button" className="btn btn--go" onClick={() => { setStarted(true); api.current?.focus() }} autoFocus>Старт</button>
+              <button type="button" className="btn btn--ghost" onClick={() => go('#/train')}>{t('Назад')}</button>
+              <button type="button" className="btn btn--go" onClick={() => { setStarted(true); api.current?.focus() }} autoFocus>{t('Старт')}</button>
             </div>
           </div>
         </div>
       )}
       {finished && (
-        <div className={`win theme-${THEMES[mode]}`} role="dialog" aria-modal="true" aria-label="Итог">
+        <div className={`win theme-${THEMES[mode]}`} role="dialog" aria-modal="true" aria-label={t('Итог')}>
           <div className="win__card">
             <p className="win__kicker">{TITLES[mode]}</p>
-            <h2 className="win__title">{mode === 'speed' || mode === 'marathon' ? `Решено: ${solved}` : mode === 'daily' ? 'Задача дня решена' : mode === 'hard' ? 'Серия пройдена' : 'Повторение пройдено'}</h2>
+            <h2 className="win__title">{mode === 'speed' || mode === 'marathon' ? t('Решено: {0}', solved) : mode === 'daily' ? t('Задача дня решена') : mode === 'hard' ? t('Серия пройдена') : t('Повторение пройдено')}</h2>
             <p className="win__xp">
-              {mode === 'speed' ? `+${solved * SPEED_XP} XP` : mode === 'marathon' || mode === 'hard' ? `+${gained} XP` : mode === 'daily' ? (alreadyDaily ? 'Опыт за сегодня уже получен' : `+${DAILY_XP} XP`) : 'Команды освежены'}
+              {mode === 'speed' ? `+${solved * SPEED_XP} XP` : mode === 'marathon' || mode === 'hard' ? `+${gained} XP` : mode === 'daily' ? (alreadyDaily ? t('Опыт за сегодня уже получен') : `+${DAILY_XP} XP`) : t('Команды освежены')}
             </p>
-            {mode === 'marathon' && <p className="win__time">{lives > 0 ? 'Все известные задачи пройдены. Учи новые команды, и марафон станет длиннее.' : 'Жизни закончились.'}</p>}
-            {(mode === 'speed' || mode === 'marathon') && solved > prevBest && <p className="win__tip">Новый рекорд! Прошлый был {prevBest}.</p>}
+            {mode === 'marathon' && <p className="win__time">{lives > 0 ? t('Все известные задачи пройдены. Учи новые команды, и марафон станет длиннее.') : t('Жизни закончились.')}</p>}
+            {(mode === 'speed' || mode === 'marathon') && solved > prevBest && <p className="win__tip">{t('Новый рекорд! Прошлый был {0}.', prevBest)}</p>}
             <div className="win__actions">
-              <button type="button" className="btn btn--ghost" onClick={() => go('#/train')}>К тренировкам</button>
+              <button type="button" className="btn btn--ghost" onClick={() => go('#/train')}>{t('К тренировкам')}</button>
               {mode === 'speed' || mode === 'marathon' || mode === 'hard'
-                ? <button type="button" className="btn btn--go" onClick={() => location.reload()} autoFocus>Еще раз</button>
-                : <button type="button" className="btn btn--go" onClick={() => go('#/')} autoFocus>На карту</button>}
+                ? <button type="button" className="btn btn--go" onClick={() => location.reload()} autoFocus>{t('Еще раз')}</button>
+                : <button type="button" className="btn btn--go" onClick={() => go('#/')} autoFocus>{t('На карту')}</button>}
             </div>
           </div>
         </div>

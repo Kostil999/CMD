@@ -32,6 +32,8 @@ export interface Step {
   /** What to do. If absent the step is just reading, with a "Дальше" button. */
   task?: string
   hint?: string
+  /** The hint is advice in words, not a command to type (set when the hint is translated). */
+  prose?: boolean
   /** Exact commands that solve the step, one per line (used by tests and "show solution"). Defaults to hint. */
   solve?: string
   check?: Check

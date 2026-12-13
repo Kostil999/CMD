@@ -301,6 +301,20 @@ code, pre { font-family: var(--mono); }
 .streak--on { color: #ff9f43; }
 .streak__l { font-size: .85rem; }
 
+/* ---------- language switch ---------- */
+
+.hero__right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.lang { display: inline-flex; background: var(--hall-2); border: 1px solid var(--hall-3); border-radius: 999px; padding: 3px; gap: 2px; }
+.lang__b {
+  font: inherit; font-family: var(--mono); font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+  color: var(--ink-3); background: none; border: 0; border-radius: 999px;
+  min-width: 40px; min-height: 32px; padding: 0 10px; cursor: pointer;
+}
+.lang__b--on { background: var(--gold); color: #1a1500; }
+.lang__b:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lang--wide { display: flex; margin-top: 10px; }
+.lang--wide .lang__b { flex: 1; font-family: inherit; font-size: .95rem; letter-spacing: 0; min-height: 40px; }
+
 /* ---------- map ---------- */
 
 .page--map {

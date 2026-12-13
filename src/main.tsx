@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/cascadia-code'
 import '@fontsource-variable/golos-text'
 import './styles.css'
-import { App } from './ui/App'
+import { savedLang, loadLang } from './ui/lang'
 import { registerSW } from 'virtual:pwa-register'
 
 // Updates: check on start, every 30 minutes and whenever the app comes back to the screen,
@@ -86,8 +86,16 @@ document.addEventListener('touchend', e => {
 // if the page ever got scrolled sideways (e.g. by the keyboard), snap it back
 addEventListener('scroll', () => { if (scrollX !== 0) scrollTo(0, scrollY) }, { passive: true })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
+// The language goes first: content and interface texts are read when their modules load.
+async function start() {
+  await loadLang(savedLang())
+  const { localizeContent } = await import('./game/localize')
+  localizeContent()
+  const { App } = await import('./ui/App')
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  )
+}
+start()
