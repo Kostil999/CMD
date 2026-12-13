@@ -1,4 +1,5 @@
 // Display size presets: each one is a fixed, tested layout.
+import { t } from '../i18n'
 // scale: interface text size, cols: characters per terminal line (like a real console window width).
 export interface SizePreset {
   scale: number
@@ -8,10 +9,10 @@ export interface SizePreset {
 }
 
 export const SIZE_PRESETS: SizePreset[] = [
-  { scale: 0.9, label: 'Компактный', cols: 56, note: 'Больше текста на экране, вывод dir целиком' },
-  { scale: 1, label: 'Обычный', cols: 50, note: 'Сбалансированный вид' },
-  { scale: 1.15, label: 'Крупный', cols: 42, note: 'Легче читать, длинные строки переносятся' },
-  { scale: 1.3, label: 'Очень крупный', cols: 36, note: 'Максимально крупный текст' }
+  { scale: 0.9, label: t('Компактный'), cols: 56, note: t('Больше текста на экране, вывод dir целиком') },
+  { scale: 1, label: t('Обычный'), cols: 50, note: t('Сбалансированный вид') },
+  { scale: 1.15, label: t('Крупный'), cols: 42, note: t('Легче читать, длинные строки переносятся') },
+  { scale: 1.3, label: t('Очень крупный'), cols: 36, note: t('Максимально крупный текст') }
 ]
 
 export function presetFor(scale: number): SizePreset {

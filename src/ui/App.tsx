@@ -14,6 +14,7 @@ import { DrillScreen, type DrillMode } from './Drill'
 import { Cheat } from './Cheat'
 import { Profile } from './Profile'
 import { Settings } from './Settings'
+import { t } from '../i18n'
 
 export type Route =
   | { name: 'map' }
@@ -92,7 +93,7 @@ export function App() {
     const fresh = newAchievements(progress)
     if (!fresh.length) return
     update(p => ({ ...p, achievements: [...p.achievements, ...fresh.map(a => a.id)] }))
-    setToast(fresh.length <= 2 ? `Достижение: ${fresh.map(a => a.title).join(', ')}` : `Новые достижения: ${fresh.length}. Смотри в профиле`)
+    setToast(fresh.length <= 2 ? t('Достижение: {0}', fresh.map(a => a.title).join(', ')) : t('Новые достижения: {0}. Смотри в профиле', fresh.length))
     sfx.win()
   }, [progress, update])
 
@@ -105,7 +106,7 @@ export function App() {
   useEffect(() => {
     const r = rankFor(progress.xp)
     if (r.level > prevRank) {
-      setToast(`Новое звание: ${r.title}`)
+      setToast(t('Новое звание: {0}', r.title))
     }
     setPrevRank(r.level)
   }, [progress.xp, prevRank])

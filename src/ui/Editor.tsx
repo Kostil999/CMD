@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useKeepKeyboard } from './keepKeyboard'
+import { t } from '../i18n'
 
 const KEYS = ['@echo off', '%', '%%', ':', '>', '>>', '"', '(', ')', '==', '\\', '^', '|', '&', '!']
 
@@ -21,11 +22,11 @@ export function Editor({ path, initial, onClose }: { path: string; initial: stri
   }
   useKeepKeyboard(keys, i => insert(KEYS[i]))
   return (
-    <div className="editor" role="dialog" aria-modal="true" aria-label={`Блокнот: ${name}`}>
+    <div className="editor" role="dialog" aria-modal="true" aria-label={t('Блокнот: {0}', name)}>
       <header className="editor__bar">
-        <span className="editor__name">{name}{dirty ? ' *' : ''} - Блокнот</span>
-        <button type="button" className="editor__btn" onClick={() => onClose(null)}>Закрыть</button>
-        <button type="button" className="editor__btn editor__btn--save" onClick={() => onClose(text)}>Сохранить</button>
+        <span className="editor__name">{t('{0}{1} - Блокнот', name, dirty ? ' *' : '')}</span>
+        <button type="button" className="editor__btn" onClick={() => onClose(null)}>{t('Закрыть')}</button>
+        <button type="button" className="editor__btn editor__btn--save" onClick={() => onClose(text)}>{t('Сохранить')}</button>
       </header>
       <textarea
         ref={ref}
@@ -40,9 +41,9 @@ export function Editor({ path, initial, onClose }: { path: string; initial: stri
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        aria-label="Текст файла"
+        aria-label={t('Текст файла')}
       />
-      <div className="editor__keys" role="toolbar" aria-label="Символы" ref={keys}>
+      <div className="editor__keys" role="toolbar" aria-label={t('Символы')} ref={keys}>
         {KEYS.map((k, i) => (
           <button key={k} type="button" className="qk__k" data-key={i} tabIndex={-1}>{k}</button>
         ))}

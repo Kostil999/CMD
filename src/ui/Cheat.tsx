@@ -1,16 +1,17 @@
 import { CARDS, SYNTAX, WORLDS } from '../content'
 import { BackBar } from './common'
+import { t } from '../i18n'
 
 /** One printable page with everything a world teaches. */
 export function Cheat({ id }: { id: string }) {
   const w = WORLDS.find(x => x.id === id)
-  if (!w) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
+  if (!w) return <div className="page"><BackBar to="#/" title={t('Не найдено')} /></div>
   const cards = CARDS.filter(c => c.world === id)
   const syntax = SYNTAX[id] ?? []
   return (
     <div className="page page--cheat">
-      <BackBar to={`#/w/${id}`} title="Шпаргалка">
-        <button type="button" className="ghost" onClick={() => print()}>Печать или PDF</button>
+      <BackBar to={`#/w/${id}`} title={t('Шпаргалка')}>
+        <button type="button" className="ghost" onClick={() => print()}>{t('Печать или PDF')}</button>
       </BackBar>
       <article className="cheat">
         <header className="cheat__head">
@@ -36,7 +37,7 @@ export function Cheat({ id }: { id: string }) {
           ))}
           {syntax.length > 0 && (
             <div className="cheat__block">
-              <h2 className="cheat__cmd">Синтаксис и клавиши</h2>
+              <h2 className="cheat__cmd">{t('Синтаксис и клавиши')}</h2>
               <table className="cheat__table">
                 <tbody>
                   {syntax.map(([k, v]) => <tr key={k}><td><code>{k}</code></td><td>{v}</td></tr>)}
@@ -45,7 +46,7 @@ export function Cheat({ id }: { id: string }) {
             </div>
           )}
         </section>
-        <footer className="cheat__foot">CMD тренажёр, kostil999.github.io/CMD. Справка по любой команде: команда /?</footer>
+        <footer className="cheat__foot">{t('CMD тренажёр, kostil999.github.io/CMD. Справка по любой команде: команда /?')}</footer>
       </article>
     </div>
   )

@@ -12,11 +12,13 @@ import { themeOf } from './themes'
 import { sfx } from './sound'
 import { PlayLayout, MiniTask } from './PlayLayout'
 import { useWorldSheets } from './WorldSheets'
+import { t } from '../i18n'
+import { PROSE_HINT } from '../game/localize'
 
 /** Where to type the hint: a plain command goes into the terminal; several lines are entered one by one. */
-function stepHintNote(hint?: string): string | undefined {
-  if (!hint || /Напечатай|Стрелка|Любое слово|Просто/.test(hint)) return undefined
-  return hint.includes('\n') ? 'Набирай в терминале по одной строке, Enter после каждой:' : 'Набери в терминале:'
+function stepHintNote(hint?: string, prose?: boolean): string | undefined {
+  if (!hint || prose || PROSE_HINT.test(hint)) return undefined
+  return hint.includes('\n') ? t('Набирай в терминале по одной строке, Enter после каждой:') : t('Набери в терминале:')
 }
 
 export function LessonScreen({ id, progress, update }: ScreenProps & { id: string }) {
@@ -31,11 +33,11 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
   const api = useRef<TerminalApi>(null)
   const sheets = useWorldSheets(found?.world, found?.lesson)
 
-  if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
+  if (!found) return <div className="page"><BackBar to="#/" title={t('Не найдено')} /></div>
   const { world, lesson, index } = found
   const wIndex = WORLDS.indexOf(world)
   if (!worldUnlocked(progress, WORLDS, wIndex) || !lessonUnlocked(progress, world, index)) {
-    return <div className="page"><BackBar to={`#/w/${world.id}`} title="Урок закрыт" /><p className="empty">Сначала пройди предыдущие уроки.</p></div>
+    return <div className="page"><BackBar to={`#/w/${world.id}`} title={t('Урок закрыт')} /><p className="empty">{t('Сначала пройди предыдущие уроки.')}</p></div>
   }
   const s = lesson.steps[step]
   const last = step === lesson.steps.length - 1
@@ -90,22 +92,22 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
     tracker.current.reset(lesson.steps[0].check)
   }
 
-  const hintNote = stepHintNote(s.hint)
+  const hintNote = stepHintNote(s.hint, s.prose)
   const panel = (
     <>
-      <div className="steps" aria-label={`Шаг ${step + 1} из ${lesson.steps.length}`}>
+      <div className="steps" aria-label={t('Шаг {0} из {1}', step + 1, lesson.steps.length)}>
         {lesson.steps.map((_, i) => <span key={i} className={i < step ? 'steps__d steps__d--done' : i === step ? 'steps__d steps__d--now' : 'steps__d'} />)}
       </div>
       <h2 className="brief__title">{lesson.title}</h2>
       <div className="brief__text"><Rich text={s.text} /></div>
       {s.task && (
         <div className={solved ? 'task task--solved' : 'task'}>
-          <span className="task__label">{solved ? 'Готово' : 'Задание'}</span>
+          <span className="task__label">{solved ? t('Готово') : t('Задание')}</span>
           <p className="task__text">{inline(s.task)}</p>
           {solved && s.done && <p className="task__done">{inline(s.done)}</p>}
           {!solved && s.hint && (hint
             ? <p className="task__hint">{hintNote && <span className="task__hintnote">{hintNote}</span>}<code>{s.hint}</code></p>
-            : <button type="button" className="link" onClick={() => setHint(true)}>Подсказка</button>)}
+            : <button type="button" className="link" onClick={() => setHint(true)}>{t('Подсказка')}</button>)}
         </div>
       )}
       {(!needsAction || solved) && (
@@ -116,8 +118,8 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
           onClick={advance}
           autoFocus={solved && matchMedia('(pointer: fine)').matches}
         >
-          {last ? 'Завершить урок' : 'Дальше'}
-          <span className="btn__hint">или Enter</span>
+          {last ? t('Завершить урок') : t('Дальше')}
+          <span className="btn__hint">{t('или Enter')}</span>
         </button>
       )}
     </>
@@ -129,17 +131,17 @@ export function LessonScreen({ id, progress, update }: ScreenProps & { id: strin
       theme={world.theme}
       back={`#/w/${world.id}`}
       title={`${index + 1}. ${lesson.title}`}
-      extra={<>{sheets.buttons}<button type="button" className="ghost ghost--sm" onClick={restart} title="Начать урок заново">Заново</button></>}
+      extra={<>{sheets.buttons}<button type="button" className="ghost ghost--sm" onClick={restart} title={t('Начать урок заново')}>{t('Заново')}</button></>}
       panel={panel}
       mini={
         <MiniTask
-          label={solved ? 'Готово' : `Шаг ${step + 1} из ${lesson.steps.length}`}
-          text={solved ? (s.done ?? 'Шаг пройден.') + ' Enter или кнопка - дальше.' : s.task ?? 'Прочитай текст урока и нажми Enter, чтобы продолжить.'}
+          label={solved ? t('Готово') : t('Шаг {0} из {1}', step + 1, lesson.steps.length)}
+          text={solved ? (s.done ?? t('Шаг пройден.')) + t(' Enter или кнопка - дальше.') : s.task ?? t('Прочитай текст урока и нажми Enter, чтобы продолжить.')}
           hint={s.hint}
           hintNote={hintNote}
           done={solved || !needsAction}
           onNext={advance}
-          nextLabel={last ? 'Завершить' : 'Дальше'}
+          nextLabel={last ? t('Завершить') : t('Дальше')}
         />
       }
       panelOpen={panelOpen}
@@ -167,7 +169,7 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
   const startedAt = useMemo(() => Date.now(), [session])
   const sheets = useWorldSheets(found && !TRAIN_SETS.includes(found.world) ? found.world : undefined)
 
-  if (!found) return <div className="page"><BackBar to="#/" title="Не найдено" /></div>
+  if (!found) return <div className="page"><BackBar to="#/" title={t('Не найдено')} /></div>
   const { world, mission, index } = found
   const isStory = TRAIN_SETS.includes(world)
   const backTo = isStory ? '#/train' : `#/w/${world.id}`
@@ -175,7 +177,7 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
   const need = isStory ? WORLDS.find(w => w.id === mission.requires) : null
   const open = isStory ? !need || worldComplete(progress, need) : worldUnlocked(progress, WORLDS, wIndex) && worldLessonsDone(progress, world)
   if (!open) {
-    return <div className="page"><BackBar to={backTo} title="Задача закрыта" /><p className="empty">{isStory ? `Сначала пройди мир ${need?.title}.` : 'Сначала пройди все уроки этого мира.'}</p></div>
+    return <div className="page"><BackBar to={backTo} title={t('Задача закрыта')} /><p className="empty">{isStory ? t('Сначала пройди мир {0}.', need?.title) : t('Сначала пройди все уроки этого мира.')}</p></div>
   }
   const best = progress.missions[mission.id] ?? 0
   const nextMission = world.missions[index + 1]
@@ -210,8 +212,8 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
       <h2 className="brief__title">{mission.title}</h2>
       <div className="brief__text"><p>{inline(mission.story)}</p></div>
       <div className="counter">
-        <span>Команд: <b className={lines > mission.par ? 'over' : ''}>{lines}</b> из нормы {mission.par}</span>
-        <span>Подсказок: {hints}</span>
+        <span>{t('Команд:')} <b className={lines > mission.par ? 'over' : ''}>{lines}</b> {t('из нормы {0}', mission.par)}</span>
+        <span>{t('Подсказок: {0}', hints)}</span>
       </div>
       <div className="hints">
         {mission.hints.slice(0, hints).map((h, i) =>
@@ -220,11 +222,11 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
             : <p key={i} className="hints__h">{inline(h)}</p>)}
         {hints < mission.hints.length && !result && (
           <button type="button" className="link" onClick={() => setHints(h => h + 1)}>
-            {hints === 0 ? 'Нужна подсказка (минус звезда)' : 'Еще подсказку'}
+            {hints === 0 ? t('Нужна подсказка (минус звезда)') : t('Еще подсказку')}
           </button>
         )}
       </div>
-      <p className="best">Лучший результат: <Stars n={best} /></p>
+      <p className="best">{t('Лучший результат:')} <Stars n={best} /></p>
     </>
   )
 
@@ -233,17 +235,17 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
       <PlayLayout
         theme={world.theme}
         back={backTo}
-        title={isStory ? mission.title : `Испытание: ${mission.title}`}
-        extra={<>{sheets.buttons}<button type="button" className="ghost ghost--sm" onClick={reset} title="Вернуть все как было">Сброс</button></>}
+        title={isStory ? mission.title : t('Испытание: {0}', mission.title)}
+        extra={<>{sheets.buttons}<button type="button" className="ghost ghost--sm" onClick={reset} title={t('Вернуть все как было')}>{t('Сброс')}</button></>}
         panel={panel}
         mini={
           <MiniTask
-            label={`Команд ${lines} из ${mission.par}`}
+            label={t('Команд {0} из {1}', lines, mission.par)}
             text={mission.story}
             hint={hints > 0 ? mission.hints[hints - 1] : undefined}
             hintVisible
             aside={hints < mission.hints.length && !result
-              ? <button type="button" className="mini__btn" onPointerDown={e => { if (e.pointerType !== 'mouse') e.preventDefault() }} onClick={() => setHints(h => h + 1)}>{hints ? 'Еще подсказку' : 'Подсказка'}</button>
+              ? <button type="button" className="mini__btn" onPointerDown={e => { if (e.pointerType !== 'mouse') e.preventDefault() }} onClick={() => setHints(h => h + 1)}>{hints ? t('Еще подсказку') : t('Подсказка')}</button>
               : undefined}
           />
         }
@@ -256,23 +258,23 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
       />
       {sheets.sheet}
       {result && (
-        <div className={`win theme-${world.theme}`} role="dialog" aria-modal="true" aria-label="Задача решена">
+        <div className={`win theme-${world.theme}`} role="dialog" aria-modal="true" aria-label={t('Задача решена')}>
           <div className="win__card">
-            <p className="win__kicker">{isStory ? 'Система починена' : 'Задача решена'}</p>
+            <p className="win__kicker">{isStory ? t('Система починена') : t('Задача решена')}</p>
             <h2 className="win__title">{mission.title}</h2>
             <Stars n={result.stars} big />
-            <p className="win__xp">{result.xp ? `+${result.xp} XP` : 'Опыт уже получен, это повтор'}</p>
-            <p className="win__time">Команд: {tracker.current.lines}, норма {mission.par}. Время: {fmtTime(Date.now() - startedAt)}</p>
-            {result.stars < 3 && <p className="win__tip">Для трех звезд: уложись в норму и обойдись без подсказок.</p>}
+            <p className="win__xp">{result.xp ? `+${result.xp} XP` : t('Опыт уже получен, это повтор')}</p>
+            <p className="win__time">{t('Команд: {0}, норма {1}. Время: {2}', tracker.current.lines, mission.par, fmtTime(Date.now() - startedAt))}</p>
+            {result.stars < 3 && <p className="win__tip">{t('Для трех звезд: уложись в норму и обойдись без подсказок.')}</p>}
             <div className="win__sol">
-              <span>Один из вариантов решения:</span>
+              <span>{t('Один из вариантов решения:')}</span>
               <pre>{mission.solution}</pre>
             </div>
             <div className="win__actions">
-              <button type="button" className="btn btn--ghost" onClick={reset}>Еще раз</button>
+              <button type="button" className="btn btn--ghost" onClick={reset}>{t('Еще раз')}</button>
               {nextMission && !isStory
-                ? <button type="button" className="btn btn--go" onClick={() => go(`#/m/${nextMission.id}`)} autoFocus>Следующая задача</button>
-                : <button type="button" className="btn btn--go" onClick={() => go(isStory ? '#/train' : '#/')} autoFocus>{isStory ? 'К тренировкам' : 'На карту миров'}</button>}
+                ? <button type="button" className="btn btn--go" onClick={() => go(`#/m/${nextMission.id}`)} autoFocus>{t('Следующая задача')}</button>
+                : <button type="button" className="btn btn--go" onClick={() => go(isStory ? '#/train' : '#/')} autoFocus>{isStory ? t('К тренировкам') : t('На карту миров')}</button>}
             </div>
           </div>
         </div>
@@ -283,5 +285,5 @@ export function MissionScreen({ id, progress, update }: ScreenProps & { id: stri
 
 function fmtTime(ms: number): string {
   const s = Math.round(ms / 1000)
-  return s < 60 ? `${s} с` : `${Math.floor(s / 60)} мин ${s % 60} с`
+  return s < 60 ? t('{0} с', s) : t('{0} мин {1} с', Math.floor(s / 60), s % 60)
 }

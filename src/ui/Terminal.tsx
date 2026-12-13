@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { complete, explainError, type Shell, type RunResult } from '../engine'
 import { Editor } from './Editor'
 import { monoRatio, SIZE_EVENT } from './sizes'
+import { t } from '../i18n'
 
 export interface TermLine {
   id: number
@@ -23,7 +24,7 @@ export interface TerminalApi {
 
 const CMD_COLORS = ['#0c0c0c', '#0037da', '#13a10e', '#3a96dd', '#c50f1f', '#881798', '#c19c00', '#cccccc', '#767676', '#3b78ff', '#16c60c', '#61d6d6', '#e74856', '#b4009e', '#f9f1a5', '#f2f2f2']
 
-export const BANNER = 'Microsoft Windows [Version 10.0.22631.4602]\n(c) Корпорация Майкрософт (Microsoft Corporation). Все права защищены.'
+export const BANNER = t('Microsoft Windows [Version 10.0.22631.4602]\n(c) Корпорация Майкрософт (Microsoft Corporation). Все права защищены.')
 
 let uid = 1
 
@@ -124,12 +125,12 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
       out.push({ id: uid++, text: l.text, kind: l.kind === 'err' ? 'err' : 'out' })
       if (explain && l.kind === 'err') {
         const why = explainError(shell, cmdName, l.text)
-        if (why) { out.push({ id: uid++, text: 'Подсказка: ' + why, kind: 'hint' }); explained++ }
+        if (why) { out.push({ id: uid++, text: t('Подсказка: ') + why, kind: 'hint' }); explained++ }
       }
     }
     if (result.clear) push(out, true)
     else push([echoLine, ...out, ...(raw.trim() && !ask && out.length ? [{ id: uid++, text: '', kind: 'out' as const }] : [])])
-    if (result.exit) push([{ id: uid++, text: '(exit: в тренажёре окно не закрывается, можно работать дальше)', kind: 'sys' }])
+    if (result.exit) push([{ id: uid++, text: t('(exit: в тренажёре окно не закрывается, можно работать дальше)'), kind: 'sys' }])
     setAsk(result.ask ?? null)
     setInput('')
     histIdx.current = null
@@ -145,9 +146,9 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
     if (path && text !== null) {
       try {
         shell.fs.writeFile(path, text.replace(/\r?\n/g, '\r\n'))
-        push([{ id: uid++, text: `Блокнот: сохранено в ${path}`, kind: 'sys' }])
+        push([{ id: uid++, text: t('Блокнот: сохранено в {0}', path), kind: 'sys' }])
       } catch {
-        push([{ id: uid++, text: 'Блокнот: не удалось сохранить файл', kind: 'err' }])
+        push([{ id: uid++, text: t('Блокнот: не удалось сохранить файл'), kind: 'err' }])
       }
     }
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -223,7 +224,7 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
     : undefined
 
   return (
-    <section className="term" style={colorStyle} aria-label="Командная строка">
+    <section className="term" style={colorStyle} aria-label={t('Командная строка')}>
       <header className="term__bar">
         <span className="term__icon" aria-hidden>C:\</span>
         <span className="term__title">{shell.title !== 'Командная строка' ? shell.title : title}</span>
@@ -260,7 +261,7 @@ export function Terminal({ shell, onRun, explain = true, banner = BANNER, title,
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="send"
-            aria-label="Ввод команды"
+            aria-label={t('Ввод команды')}
           />
         </label>
       </div>

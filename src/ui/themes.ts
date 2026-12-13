@@ -1,4 +1,5 @@
 // Every world is an era of terminals. The CSS for each lives in styles.css under .theme-<id>.
+import { t } from '../i18n'
 export interface ThemeMeta {
   id: string
   era: string
@@ -7,17 +8,17 @@ export interface ThemeMeta {
 }
 
 export const THEMES: Record<string, ThemeMeta> = {
-  norton: { id: 'norton', era: '1990, синие панели DOS', frame: 'C:\\COMMAND.COM' },
-  amber: { id: 'amber', era: '1983, янтарный монитор', frame: 'AMBER-80' },
-  phosphor: { id: 'phosphor', era: '1978, зеленый фосфор', frame: 'P1 PHOSPHOR' },
-  win95: { id: 'win95', era: '1995, серые окна', frame: 'Сеанс MS-DOS' },
-  neon: { id: 'neon', era: '2000-е, ночная сеть', frame: 'net://localhost' },
-  terminal: { id: 'terminal', era: 'Сегодня, Windows Terminal', frame: 'Командная строка' },
-  blueprint: { id: 'blueprint', era: 'Чертежная доска сценариев', frame: 'script.cmd' },
-  rescue: { id: 'rescue', era: 'Среда восстановления', frame: 'X:\\Windows\\system32' },
-  server: { id: 'server', era: 'Серверная', frame: 'admin@SRV-01' },
-  admin: { id: 'admin', era: 'Режим администратора', frame: 'Администратор: Командная строка' },
-  sandbox: { id: 'sandbox', era: 'Песочница', frame: 'Командная строка' }
+  norton: { id: 'norton', era: t('1990, синие панели DOS'), frame: 'C:\\COMMAND.COM' },
+  amber: { id: 'amber', era: t('1983, янтарный монитор'), frame: 'AMBER-80' },
+  phosphor: { id: 'phosphor', era: t('1978, зеленый фосфор'), frame: 'P1 PHOSPHOR' },
+  win95: { id: 'win95', era: t('1995, серые окна'), frame: t('Сеанс MS-DOS') },
+  neon: { id: 'neon', era: t('2000-е, ночная сеть'), frame: 'net://localhost' },
+  terminal: { id: 'terminal', era: t('Сегодня, Windows Terminal'), frame: t('Командная строка') },
+  blueprint: { id: 'blueprint', era: t('Чертежная доска сценариев'), frame: 'script.cmd' },
+  rescue: { id: 'rescue', era: t('Среда восстановления'), frame: 'X:\\Windows\\system32' },
+  server: { id: 'server', era: t('Серверная'), frame: 'admin@SRV-01' },
+  admin: { id: 'admin', era: t('Режим администратора'), frame: t('Администратор: Командная строка') },
+  sandbox: { id: 'sandbox', era: t('Песочница'), frame: t('Командная строка') }
 }
 
 export const themeOf = (id: string): ThemeMeta => THEMES[id] ?? THEMES.terminal

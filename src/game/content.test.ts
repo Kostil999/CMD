@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { WORLDS, TRAIN_SETS, DRILLS, CARDS } from '../content'
 import { ALL_COMMANDS } from '../engine'
 import { shellFor, Tracker } from './index'
+import { hintCommands, PROSE_HINT } from './localize'
 
 /** Every mission must be solvable by its own sample solution. */
 describe('missions are solvable', () => {
@@ -24,16 +25,14 @@ describe('missions are solvable', () => {
 
 /** Lesson steps whose hints are plain commands must pass with those commands. */
 describe('lesson hints work', () => {
-  const asCommands = (hint: string): string[] =>
-    hint.split(/,\s*(?:потом|затем)\s+|\n/).map(s => s.trim()).filter(Boolean)
   for (const w of WORLDS) {
     for (const l of w.lessons) {
       it(`${w.id} ${l.title}`, () => {
         const sh = shellFor(l.setup)
         l.steps.forEach((s, i) => {
           if (!s.check || !s.hint) return
-          if (!s.solve && /Напечатай|Стрелка|Любое слово|Просто/.test(s.hint)) return
-          const cmds = s.solve ? s.solve.split('\n') : asCommands(s.hint)
+          if (!s.solve && (s.prose || PROSE_HINT.test(s.hint))) return
+          const cmds = s.solve ? s.solve.split('\n') : hintCommands(s.hint)
           const t = new Tracker(s.check)
           let ok = false
           for (const c of cmds) {

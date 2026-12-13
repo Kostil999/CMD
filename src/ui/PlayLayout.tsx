@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BackBar } from './common'
 import { inline } from './Rich'
+import { t } from '../i18n'
 
 /** On phones: while the terminal input or the notepad has focus (keyboard open) the full lesson text
  *  folds into a thin task strip, so the typed line is always visible. */
@@ -39,7 +40,7 @@ export function PlayLayout({ theme, back, title, extra, panel, mini, term, panel
       <div className="play__body">
         <aside className={panelOpen ? 'brief' : 'brief brief--folded'}>
           <button type="button" className="brief__fold" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen}>
-            {panelOpen ? 'Свернуть задание' : 'Показать задание'}
+            {panelOpen ? t('Свернуть задание') : t('Показать задание')}
           </button>
           <div className="brief__inner">{panel}</div>
           <div className="brief__mini">{mini}</div>
@@ -51,7 +52,7 @@ export function PlayLayout({ theme, back, title, extra, panel, mini, term, panel
 }
 
 /** Thin task strip. Buttons keep the keyboard open (no focus change on touch). */
-export function MiniTask({ label, text, hint, hintNote, hintVisible, done, onNext, nextLabel = 'Дальше', aside }: {
+export function MiniTask({ label, text, hint, hintNote, hintVisible, done, onNext, nextLabel = t('Дальше'), aside }: {
   label: string
   text: string
   hint?: string
@@ -75,7 +76,7 @@ export function MiniTask({ label, text, hint, hintNote, hintVisible, done, onNex
         {aside}
         {hint && !done && !hintVisible && (
           <button type="button" className="mini__btn" onPointerDown={keep} onClick={() => setShowHint(v => !v)} aria-expanded={showHint}>
-            {showHint ? 'Скрыть' : 'Подсказка'}
+            {showHint ? t('Скрыть') : t('Подсказка')}
           </button>
         )}
         {done && onNext && (
