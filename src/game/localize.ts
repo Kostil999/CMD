@@ -18,6 +18,10 @@ const CYR = /[А-Яа-яЁё]/
 /** Prose hints (not a command to type): the UI shows them without "type in the terminal". */
 export const PROSE_HINT = /Напечатай|Стрелка|Любое слово|Просто/
 
+/** Commands written in a Russian hint: "md a, потом cd a" or one per line. */
+export const hintCommands = (hint: string): string[] =>
+  hint.split(/,\s*(?:потом|затем)\s+|\n/).map(s => s.trim()).filter(Boolean)
+
 /** Every translatable text of the content, with its key. Only texts that contain Russian letters. */
 export function contentEntries(): Entry[] {
   const out: Entry[] = []
@@ -39,7 +43,7 @@ export function contentEntries(): Entry[] {
         // the Russian hint may double as the solution: keep it for "show solution" and tests
         add(`${k}.hint`, st, 'hint', () => {
           if (ruHint && PROSE_HINT.test(ruHint)) st.prose = true
-          else if (ruHint && !st.solve) st.solve = ruHint
+          else if (ruHint && !st.solve) st.solve = hintCommands(ruHint).join('\n')
         })
         add(`${k}.done`, st, 'done')
       })

@@ -1,7 +1,7 @@
 // Interface language. Pure TS (no DOM, no React): content, game and UI all read it.
 // Russian is the source language: every text is written in Russian in the code,
 // and a dictionary for another language replaces it by key.
-//  - interface strings: t('Русский текст') - the Russian text is the key;
+//  - interface strings: t(<Russian text>) - the Russian text is the key;
 //  - content (lessons, missions, drills, cards, "Зачем?"): keyed by a stable path, see localizeContent().
 // A missing translation falls back to Russian, so nothing breaks while a text is not translated yet.
 

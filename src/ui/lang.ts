@@ -8,8 +8,14 @@ const PROGRESS = 'cmd-trainer.progress.v1'
 
 const FILES = import.meta.glob<{ default: Dict }>('../i18n/*/*.json')
 
-/** Saved choice; a new player gets the browser language, an existing one keeps Russian. */
+/** Language from the link, then the saved choice; a new player gets the browser language, an existing one keeps Russian. */
 export function savedLang(): Lang {
+  // a link may carry the language: ...?lang=de
+  const fromUrl = new URLSearchParams(location.search).get('lang')
+  if (isLang(fromUrl)) {
+    try { localStorage.setItem(KEY, fromUrl) } catch { /* ignore */ }
+    return fromUrl
+  }
   try {
     const v = localStorage.getItem(KEY)
     if (isLang(v)) return v

@@ -32,7 +32,7 @@ export function Collection({ progress }: { progress: Progress }) {
               <button type="button" className="kcard__face" onClick={() => setOpen(isOpen ? null : c.name)} aria-expanded={isOpen} disabled={st === 'locked'}>
                 <span className="kcard__world">{WORLD_NAME[c.world] ?? t('Скоро')}</span>
                 <span className="kcard__name">{st === 'locked' ? '???' : c.name}</span>
-                <span className="kcard__sum">{st === 'locked' ? t('Еще не открыта') : def?.summary}</span>
+                <span className="kcard__sum">{st === 'locked' ? t('Еще не открыта') : def && t(def.summary)}</span>
               </button>
               {isOpen && (
                 <div className="kcard__back">

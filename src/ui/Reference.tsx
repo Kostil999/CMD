@@ -10,7 +10,7 @@ export function Reference({ progress, tab }: ScreenProps & { tab?: string }) {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase()
     return ALL_COMMANDS.filter(c => !c.hidden)
-      .filter(c => !s || c.names.some(n => n.includes(s)) || c.summary.toLowerCase().includes(s))
+      .filter(c => !s || c.names.some(n => n.includes(s)) || t(c.summary).toLowerCase().includes(s))
       .sort((a, b) => a.names[0].localeCompare(b.names[0]))
   }, [q])
   const known = new Set(progress.deck)
@@ -37,7 +37,7 @@ export function Reference({ progress, tab }: ScreenProps & { tab?: string }) {
             <li key={id} className={has ? 'ref ref--known' : 'ref'}>
               <button type="button" className="ref__head" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>
                 <code className="ref__name">{c.names.join(' / ')}</code>
-                <span className="ref__sum">{c.summary}</span>
+                <span className="ref__sum">{t(c.summary)}</span>
               </button>
               {open === id && (
                 <div className="ref__body">
